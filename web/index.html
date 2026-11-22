@@ -654,8 +654,11 @@ void main(){
   vec3 albedo = uAlbedo * (0.94 + 0.09 * n);
   float vig = notStep(0.3, 1.2, length((vUv - vec2(0.5, 0.55)) * vec2(1.0, 1.2)));
   vec3 amb = uAmb * mix(0.62, 1.0, vig);
-  vec3 glassTint = vec3(1.0, 0.6, 0.18);
+  vec3 glassTint = vec3(1.0, 0.5, 0.12) * 0.75;
   vec3 lit = uSunCol * uInc * (direct + glass * glassTint * 1.1 + halo * 0.24) + rainbow * uSunCol * uInc;
+  // raking sunlight brings out the plaster's relief, more so when the sun is low
+  float relief = vnoise(wp * 26.0) * 0.6 + vnoise(wp * 60.0) * 0.4;
+  lit *= 1.0 + (relief - 0.5) * (0.16 + 0.22 * uFade);
   vec3 col = albedo * (amb + lit);
   col = 1.0 - exp(-col * 1.55);
   col += (hash(gl_FragCoord.xy) - 0.5) / 110.0;
@@ -718,9 +721,10 @@ function ramp(stops, x) {
   return stops[stops.length - 1][1];
 }
 // sun colour by altitude (degrees)
-const SUN_COL = [[0, [1.0, 0.36, 0.07]], [4, [1.0, 0.47, 0.12]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.8, 0.52]], [28, [1.0, 0.92, 0.78]], [50, [1.0, 0.96, 0.88]]];
+const SUN_COL = [[0.6, [1.0, 0.15, 0.02]], [3, [1.0, 0.22, 0.03]], [6, [1.0, 0.36, 0.08]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.78, 0.52]], [25, [1.0, 0.86, 0.72]], [50, [1.0, 0.93, 0.84]]];
 // room light by altitude: brown night, red dawn, terracotta day
-const AMB = [[-18, [0.055, 0.04, 0.038]], [-8, [0.1, 0.07, 0.066]], [-3, [0.24, 0.12, 0.11]], [0, [0.42, 0.13, 0.08]], [4, [0.5, 0.24, 0.14]], [12, [0.55, 0.36, 0.26]], [30, [0.57, 0.43, 0.35]]];
+// dusk and night are a dark plum brown; the deep reds come from the sun patch itself
+const AMB = [[-18, [0.085, 0.07, 0.1]], [-8, [0.1, 0.08, 0.11]], [-3, [0.13, 0.1, 0.12]], [0.5, [0.17, 0.12, 0.13]], [2, [0.22, 0.11, 0.06]], [5, [0.33, 0.19, 0.12]], [9, [0.45, 0.3, 0.22]], [14, [0.53, 0.37, 0.28]], [30, [0.57, 0.43, 0.35]]];
 const NIGHT_COL = [1.0, 0.55, 0.24];
 const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
@@ -739,9 +743,10 @@ function lightFor(pos, lat, scene) {
   S = S.map((v, i) => lerp(v, S_NIGHT[i], night));
   const sl = Math.hypot(...S); S = S.map(v => v / sl);
 
-  const sunStrength = smooth(-1.5, 3, pos.alt) * facing;
+  // the sun drops behind the horizon line of nearby buildings a few minutes before it sets
+  const sunStrength = smooth(0.6, 5, pos.alt) * facing;
   let sc = ramp(SUN_COL, pos.alt).map(v => v * sunStrength * 1.6);
-  const nightStrength = smooth(-4, -10, pos.alt) * 0.2;
+  const nightStrength = smooth(-10, -16, pos.alt) * 0.12;
   sc = sc.map((v, i) => v + NIGHT_COL[i] * nightStrength);
   let amb = ramp(AMB, pos.alt);
   if (scene.overcast) { // grey sky: weaker, desaturated sun and a flatter room
