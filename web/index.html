@@ -378,7 +378,7 @@ const SCENES = [
         const len = W * (0.2 - t * 0.12) * (0.85 + r() * 0.3);
         for (const side of [-1, 1]) {
           const a = ang + side * (0.75 + r() * 0.2);
-          ctx.globalAlpha = 0.75 + r() * 0.2; ctx.lineWidth = W * 0.016 * (1 - t * 0.5);
+          ctx.globalAlpha = 0.8 + r() * 0.18; ctx.lineWidth = W * 0.024 * (1 - t * 0.45);
           ctx.beginPath(); ctx.moveTo(x, y);
           ctx.quadraticCurveTo(x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5 + len * 0.08, x + Math.cos(a) * len, y + Math.sin(a) * len + len * 0.22);
           ctx.stroke();
@@ -603,7 +603,7 @@ void main(){
   vec2 rr = vec2(r / (2.0*uHalf.x), r / (2.0*uHalf.y));
 
   float direct = 0.0, glass = 0.0, halo = 0.0;
-  float bias = clamp(log2(max(rr.x * 512.0 * 0.2, 1.0)), 0.0, 5.0);
+  float bias = clamp(log2(max(rr.x * 512.0 * 0.12, 1.0)), 0.0, 4.0);
   const float rot = 0.0; // a per-pixel random rotation would break the GPU's mip level selection
   vec3 rainbow = vec3(0.0);
   if (uMode < 0.5 || uMode > 2.5) {
@@ -738,7 +738,7 @@ function lightFor(pos, lat, scene) {
     amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45));
   }
   const inc = lerp(0.6, 1.0, -S[2]);
-  const blurK = (0.012 + 0.016 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
+  const blurK = (0.004 + 0.009 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
   const tG = -C[2] / S[2];
   const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
   const wallDisp = amb.map((v, i) => tone(ALBEDO[i] * v));
@@ -941,7 +941,7 @@ addEventListener("keydown", e => {
 /* ---------- Render loop ---------- */
 let viewW = 2, viewH = 1.9, camX = null, camY = null, portrait = false;
 function resize() {
-  const scale = Math.min(devicePixelRatio || 1, 1.25) * 0.8; // the image is soft; render below screen resolution
+  const scale = Math.min(devicePixelRatio || 1, 1.5); // capped so phones with 3x screens stay smooth
   const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const aspect = innerWidth / innerHeight;
@@ -1006,7 +1006,7 @@ function frame(now) {
   gl.uniform3fv(U.uSunCol, L.sc); gl.uniform3fv(U.uAmb, L.amb); gl.uniform3fv(U.uAlbedo, ALBEDO);
   gl.uniform1f(U.uTime, reduceMotion ? 0 : now / 1000);
   gl.uniform1f(U.uSway, reduceMotion ? 0 : sc.sway);
-  gl.uniform1f(U.uBlurBase, 0.008); gl.uniform1f(U.uBlurK, L.blurK);
+  gl.uniform1f(U.uBlurBase, 0.0035); gl.uniform1f(U.uBlurK, L.blurK);
   gl.uniform1f(U.uPrism, sc.prism ? 1 : 0);
   gl.uniform1f(U.uMode, sc.mode);
   gl.uniform1f(U.uInc, L.inc);
