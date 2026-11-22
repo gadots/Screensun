@@ -502,7 +502,7 @@ uniform vec2 uWallMin, uWallMax;
 uniform vec3 uS, uC, uN, uU;
 uniform vec2 uHalf;
 uniform vec3 uSunCol, uAmb, uAlbedo;
-uniform float uTime, uSway, uBlurBase, uBlurK, uPrism, uInc, uMode;
+uniform float uTime, uSway, uBlurBase, uBlurK, uPrism, uInc, uMode, uFade;
 uniform sampler2D tAp, tFol;
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -599,7 +599,8 @@ void main(){
   float t = dot(P - uC, uN) / dot(uS, uN);
   vec3 Q = P - uS * t;
   vec2 m = vec2(dot(Q - uC, uU) / (2.0*uHalf.x) + 0.5, (Q.y - uC.y) / (2.0*uHalf.y) + 0.5);
-  float r = uBlurBase + uBlurK * max(t, 0.0);
+  // shadows of things near the sill stay crisp; the top of the window is farther away and softer
+  float r = (uBlurBase + uBlurK * max(t, 0.0)) * mix(0.55, 1.7, clamp(m.y, 0.0, 1.0));
   vec2 rr = vec2(r / (2.0*uHalf.x), r / (2.0*uHalf.y));
 
   float direct = 0.0, glass = 0.0, halo = 0.0;
@@ -633,6 +634,9 @@ void main(){
     halo = notStep(0.1, 0.7, length((m - vec2(0.5, 0.52)) * vec2(0.8, 1.7 * uHalf.y / uHalf.x))) * 0.45;
   }
   if (t < 0.0) { direct = 0.0; glass = 0.0; halo = 0.0; }
+  // low sun: the patch is strongest at the sill and fades toward the top
+  float fade = 1.0 - uFade * smoothstep(0.25, 1.0, m.y);
+  direct *= fade; glass *= mix(1.0, fade, 0.5); halo *= fade;
 
   if (uPrism > 0.5) {
     vec2 base = m + vec2(0.5 + 0.012*sin(uTime*0.35), 0.2);
@@ -680,7 +684,7 @@ if (gl) {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ["uWallMin", "uWallMax", "uS", "uC", "uN", "uU", "uHalf", "uSunCol", "uAmb", "uAlbedo", "uTime", "uSway", "uBlurBase", "uBlurK", "uPrism", "uInc", "uMode", "tAp", "tFol"])
+  for (const n of ["uWallMin", "uWallMax", "uS", "uC", "uN", "uU", "uHalf", "uSunCol", "uAmb", "uAlbedo", "uTime", "uSway", "uBlurBase", "uBlurK", "uPrism", "uInc", "uMode", "uFade", "tAp", "tFol"])
     U[n] = gl.getUniformLocation(prog, n);
   texAp = mkTex(); texFol = mkTex();
   gl.uniform1i(U.tAp, 0); gl.uniform1i(U.tFol, 1);
@@ -714,7 +718,7 @@ function ramp(stops, x) {
   return stops[stops.length - 1][1];
 }
 // sun colour by altitude (degrees)
-const SUN_COL = [[0, [1.0, 0.36, 0.07]], [3, [1.0, 0.47, 0.12]], [8, [1.0, 0.64, 0.27]], [15, [1.0, 0.8, 0.52]], [28, [1.0, 0.92, 0.78]], [50, [1.0, 0.96, 0.88]]];
+const SUN_COL = [[0, [1.0, 0.36, 0.07]], [4, [1.0, 0.47, 0.12]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.8, 0.52]], [28, [1.0, 0.92, 0.78]], [50, [1.0, 0.96, 0.88]]];
 // room light by altitude: brown night, red dawn, terracotta day
 const AMB = [[-18, [0.055, 0.04, 0.038]], [-8, [0.1, 0.07, 0.066]], [-3, [0.24, 0.12, 0.11]], [0, [0.42, 0.13, 0.08]], [4, [0.5, 0.24, 0.14]], [12, [0.55, 0.36, 0.26]], [30, [0.57, 0.43, 0.35]]];
 const NIGHT_COL = [1.0, 0.55, 0.24];
@@ -752,7 +756,8 @@ function lightFor(pos, lat, scene) {
   const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
   const wallDisp = amb.map((v, i) => tone(ALBEDO[i] * v));
   const litDisp = amb.map((v, i) => tone(ALBEDO[i] * (v + sc[i] * inc)));
-  return { S, sc, amb, inc, blurK, center, wallDisp, litDisp };
+  const fade = 0.8 * (1 - smooth(4, 28, pos.alt));
+  return { S, sc, amb, inc, blurK, center, wallDisp, litDisp, fade };
 }
 
 /* ---------- State ---------- */
@@ -955,7 +960,7 @@ function resize() {
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const aspect = innerWidth / innerHeight;
   portrait = aspect < 1;
-  viewH = portrait ? 3.0 : 1.95; viewW = viewH * aspect;
+  viewH = portrait ? 2.45 : 1.85; viewW = viewH * aspect;
   if (gl) gl.viewport(0, 0, w, h);
 }
 addEventListener("resize", resize);
@@ -1019,6 +1024,7 @@ function frame(now) {
   gl.uniform1f(U.uPrism, sc.prism ? 1 : 0);
   gl.uniform1f(U.uMode, sc.mode);
   gl.uniform1f(U.uInc, L.inc);
+  gl.uniform1f(U.uFade, sc.mode === 0 || sc.mode === 3 ? L.fade : 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
