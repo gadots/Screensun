@@ -1,0 +1,1057 @@
+<title>Screensun</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the wall fills the screen; one frosted control panel, tinted by the light in the room, floats at the bottom. */
+:root {
+  --plaster: #6b4a3a;
+  --glass: rgba(40, 28, 22, 0.62);
+  --glass-line: rgba(255, 240, 222, 0.14);
+  --ink: #f7efe4;
+  --ink-dim: rgba(247, 239, 228, 0.64);
+  --brand-ink: rgba(247, 239, 228, 0.8);
+  --sun: #ffc35c;
+  --sun-ring: rgba(255, 195, 92, 0.35);
+  --font-ui: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--plaster);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+#wall { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.brand {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: max(20px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 17px; letter-spacing: -0.01em;
+  color: var(--brand-ink);
+  pointer-events: none;
+  transition: opacity .4s, color 1s;
+}
+.brand .mark {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(from 200deg, #f08a3c, #ffc35c, #f6e7c8, #f08a3c);
+  position: relative; overflow: hidden;
+}
+.brand .mark::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 4px, rgba(48,42,36,.55) 4px 6px);
+  mask: linear-gradient(90deg, transparent 45%, #000 46%);
+  -webkit-mask: linear-gradient(90deg, transparent 45%, #000 46%);
+}
+body.ui-hidden .brand { opacity: 0; }
+
+.panel {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  margin-inline: auto;
+  width: min(600px, calc(100% - 2 * max(14px, env(safe-area-inset-left, 0px))));
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--glass-line);
+  border-radius: 24px;
+  padding: 16px 18px 14px;
+  display: grid; gap: 14px;
+  box-shadow: 0 18px 50px rgba(20, 10, 4, 0.3);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .35s, background-color 1.2s;
+}
+body.ui-hidden .panel { transform: translateY(30px); opacity: 0; pointer-events: none; }
+
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.head-left { min-width: 0; display: grid; gap: 4px; }
+.scene-name { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.place-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--ink-dim); }
+.place-row select {
+  font: inherit; color: var(--ink); background: rgba(255,255,255,.08);
+  border: 1px solid var(--glass-line); border-radius: 8px; padding: 3px 6px; max-width: 100%;
+}
+.clock { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
+.clock small { display: block; text-align: right; font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); margin-top: 6px; }
+
+.custom { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink-dim); }
+.custom label { display: flex; gap: 6px; align-items: center; }
+.custom input {
+  width: 92px; font: inherit; color: var(--ink); background: rgba(255,255,255,.08);
+  border: 1px solid var(--glass-line); border-radius: 8px; padding: 4px 6px; font-variant-numeric: tabular-nums;
+}
+.note { font-size: 12px; color: var(--ink-dim); }
+
+.track { position: relative; padding-top: 26px; }
+.bubble {
+  position: absolute; top: 0; transform: translateX(-50%);
+  background: var(--ink); color: #2b2520; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  pointer-events: none;
+}
+input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px;
+  background: #333; outline: none; margin: 8px 0; display: block;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--sun); border: 3px solid var(--ink); box-shadow: 0 0 0 7px var(--sun-ring); cursor: grab;
+}
+input[type=range]::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--sun); border: 3px solid var(--ink); box-shadow: 0 0 0 7px var(--sun-ring); cursor: grab;
+}
+input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 7px var(--sun-ring), 0 0 0 10px var(--ink); }
+.ticks { position: relative; height: 18px; font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.ticks span.edge-l { transform: none; left: 0; }
+.ticks span.edge-r { transform: none; right: 0; }
+.ticks span::before { content: ""; position: absolute; left: 50%; top: -7px; width: 1px; height: 5px; background: var(--ink-dim); }
+.ticks span.edge-l::before, .ticks span.edge-r::before { display: none; }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+  background: rgba(255,255,255,.09); border: 1px solid var(--glass-line);
+  border-radius: 999px; padding: 6px 13px; cursor: pointer;
+}
+.btn:hover { background: rgba(255,255,255,.16); }
+.btn[aria-pressed=true] { background: var(--ink); color: #2b2520; }
+.btn:focus-visible, .scene:focus-visible, select:focus-visible, .custom input:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
+.actions .spacer { flex: 1; }
+
+.scenes {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity;
+  margin-inline: -18px; padding: 2px 18px 2px; scroll-padding-inline: 18px;
+  scrollbar-width: none;
+}
+.scenes::-webkit-scrollbar { display: none; }
+.scene {
+  flex: 0 0 116px; scroll-snap-align: start;
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer;
+  display: grid; gap: 6px; text-align: left; font-size: 13px; min-width: 0;
+}
+.scene canvas {
+  width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; display: block;
+  border: 2px solid transparent; outline: 1px solid var(--glass-line);
+}
+.scene[aria-pressed=true] canvas { border-color: var(--ink); outline-color: transparent; }
+.scene span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.show {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px;
+  padding: 8px 14px; cursor: pointer;
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+body.ui-hidden .show { opacity: .7; pointer-events: auto; }
+body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
+
+.fallback { position: fixed; inset: 0; display: grid; place-items: center; color: var(--ink); font-size: 15px; padding: 24px; text-align: center; }
+
+@media (max-width: 480px) {
+  .panel { padding: 14px 14px 12px; gap: 12px; border-radius: 20px; }
+  .scenes { margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px; }
+  .clock { font-size: 22px; }
+  .scene { flex-basis: 100px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .brand, .show { transition: none; }
+}
+</style>
+
+<canvas id="wall" aria-label="Pared iluminada por el sol"></canvas>
+<div class="brand"><span class="mark" aria-hidden="true"></span>Screensun</div>
+
+<section class="panel" id="panel" aria-label="Controles">
+  <div class="head">
+    <div class="head-left">
+      <div class="scene-name" id="sceneName">Limonero</div>
+      <div class="place-row">
+        <label for="place">Lugar</label>
+        <select id="place"></select>
+      </div>
+    </div>
+    <div class="clock"><span id="clock">--:--</span><small id="mode">En vivo</small></div>
+  </div>
+
+  <div class="custom" id="custom" hidden>
+    <label>Lat <input id="lat" type="number" step="0.01" min="-90" max="90" inputmode="decimal"></label>
+    <label>Lon <input id="lon" type="number" step="0.01" min="-180" max="180" inputmode="decimal"></label>
+    <span class="note" id="tzNote"></span>
+  </div>
+  <div class="note" id="geoNote" hidden></div>
+
+  <div class="track">
+    <div class="bubble" id="bubble">--:--</div>
+    <input type="range" id="time" min="0" max="1439" step="1" value="720" aria-label="Hora del día">
+    <div class="ticks" id="ticks">
+      <span class="edge-l">00:00</span>
+      <span id="riseTick">↑ --:--</span>
+      <span id="setTick">↓ --:--</span>
+      <span class="edge-r">24:00</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="nowBtn" type="button">Ahora</button>
+    <button class="btn" id="playBtn" type="button" aria-pressed="false">Ver el día entero</button>
+    <span class="spacer"></span>
+    <button class="btn" id="hideBtn" type="button" title="Tecla H">Ocultar</button>
+  </div>
+
+  <div class="scenes" id="scenes" role="group" aria-label="Escenas"></div>
+</section>
+<button class="show" id="showBtn" type="button">Mostrar controles</button>
+
+<script>
+(() => {
+"use strict";
+const rad = Math.PI / 180;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k) { try { return localStorage.getItem("screensun:" + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("screensun:" + k, v); } catch {} },
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/* ---------- Sun position (algorithm from SunCalc, BSD-2, V. Agafonkin) ---------- */
+const dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, obl = rad * 23.4397;
+const toDays = d => d / dayMs - 0.5 + J1970 - J2000;
+function sunPosition(ms, lat, lon) {
+  const d = toDays(ms), lw = rad * -lon, phi = rad * lat;
+  const M = rad * (357.5291 + 0.98560028 * d);
+  const C = rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+  const L = M + C + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(L) * Math.sin(obl));
+  const ra = Math.atan2(Math.sin(L) * Math.cos(obl), Math.cos(L));
+  const H = rad * (280.16 + 360.9856235 * d) - lw - ra;
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  return { alt: alt / rad, bearing: ((az / rad) + 180 + 360) % 360 }; // bearing: 0 = N, 90 = E
+}
+
+/* ---------- Time zones ---------- */
+const fmtCache = {};
+function partsIn(ms, tz) {
+  const f = fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit" }));
+  const o = {};
+  for (const p of f.formatToParts(new Date(ms))) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, min: +o.minute, s: +o.second };
+}
+function offsetMin(ms, tz) {
+  const p = partsIn(ms, tz);
+  return (Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) - Math.floor(ms / 1000) * 1000) / 60000;
+}
+function msFromLocal(y, m, d, minutes, tz) {
+  const guess = Date.UTC(y, m - 1, d, 0, minutes);
+  let t = guess - offsetMin(guess, tz) * 60000;
+  t = guess - offsetMin(t, tz) * 60000;
+  return t;
+}
+const pad = n => String(n).padStart(2, "0");
+const hhmm = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return pad(Math.floor(mins / 60)) + ":" + pad(mins % 60); };
+
+/* ---------- Places ---------- */
+const viewerTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+const PLACES = [
+  ["bue", "Buenos Aires", -34.60, -58.38, "America/Argentina/Buenos_Aires"],
+  ["mvd", "Montevideo", -34.90, -56.16, "America/Montevideo"],
+  ["scl", "Santiago", -33.45, -70.67, "America/Santiago"],
+  ["lim", "Lima", -12.05, -77.04, "America/Lima"],
+  ["bog", "Bogotá", 4.71, -74.07, "America/Bogota"],
+  ["mex", "Ciudad de México", 19.43, -99.13, "America/Mexico_City"],
+  ["mad", "Madrid", 40.42, -3.70, "Europe/Madrid"],
+  ["bcn", "Barcelona", 41.39, 2.17, "Europe/Madrid"],
+  ["lon", "Londres", 51.51, -0.13, "Europe/London"],
+  ["nyc", "Nueva York", 40.71, -74.01, "America/New_York"],
+  ["tyo", "Tokio", 35.68, 139.69, "Asia/Tokyo"],
+  ["syd", "Sídney", -33.87, 151.21, "Australia/Sydney"],
+].map(([id, name, lat, lon, tz]) => ({ id, name, lat, lon, tz }));
+
+/* ---------- Scenes ---------- */
+// Mask textures cover the window plus a margin; 0.1 of each side is wall.
+// Aperture texture channels: r = clear glass, g = prism crystal, b = tinted glass object.
+const WIN_W = 1.1, WIN_H = 1.5, MARGIN = 1.25;
+const TEX_W = 640, TEX_H = Math.round(TEX_W * WIN_H / WIN_W);
+
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function frameRect(ctx, W, H, clear) { ctx.fillStyle = clear; ctx.fillRect(W * 0.1, H * 0.1, W * 0.8, H * 0.8); }
+function bar(ctx, x, y, w, h) { ctx.fillStyle = "#000"; ctx.fillRect(x, y, w, h); }
+
+function drawBranches(ctx, W, H, seed, specs) {
+  const r = rng(seed);
+  ctx.lineCap = "round";
+  ctx.fillStyle = ctx.strokeStyle = "#000";
+  const leaf = (x, y, ang, len) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.globalAlpha = 0.6 + r() * 0.35;
+    ctx.beginPath(); ctx.ellipse(len * 0.5, 0, len * 0.5, len * 0.19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+  const branch = (x, y, ang, len, w, depth) => {
+    const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+    ctx.globalAlpha = 0.92; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo((x + x2) / 2 + (r() - 0.5) * len * 0.3, (y + y2) / 2 + (r() - 0.5) * len * 0.3, x2, y2);
+    ctx.stroke();
+    const n = 3 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const t = 0.3 + 0.7 * r();
+      leaf(x + (x2 - x) * t, y + (y2 - y) * t, ang + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.9), W * (0.05 + r() * 0.04));
+    }
+    if (depth > 0) {
+      branch(x2, y2, ang - 0.35 - r() * 0.4, len * (0.62 + r() * 0.15), w * 0.68, depth - 1);
+      branch(x2, y2, ang + 0.3 + r() * 0.4, len * (0.58 + r() * 0.15), w * 0.65, depth - 1);
+      if (r() < 0.5) branch(x2, y2, ang + (r() - 0.5) * 0.3, len * 0.5, w * 0.55, depth - 1);
+    } else {
+      for (let i = 0; i < 3; i++) leaf(x2, y2, ang + (r() - 0.5) * 1.6, W * (0.05 + r() * 0.03));
+    }
+  };
+  for (const s of specs) branch(W * s[0], H * s[1], s[2], W * s[3], W * s[4], s[5]);
+  ctx.globalAlpha = 1;
+}
+
+// mode: 0 window masks, 1 dappled leaves, 2 water reflections, 3 rain on glass
+const SCENES = [
+  {
+    id: "limonero", name: "Limonero", mode: 0, sway: 1,
+    aperture(ctx, W, H, clear) {
+      frameRect(ctx, W, H, clear);
+      bar(ctx, W * 0.5 - W * 0.018, H * 0.1, W * 0.036, H * 0.8);
+      bar(ctx, W * 0.1, H * 0.43, W * 0.8, H * 0.026);
+    },
+    foliage(ctx, W, H) {
+      drawBranches(ctx, W, H, 7, [[1.02, 0.12, Math.PI * 0.86, 0.42, 0.022, 4], [1.0, 0.55, Math.PI * 1.05, 0.3, 0.014, 3]]);
+    },
+  },
+  {
+    id: "arco", name: "Arco", mode: 0, sway: 0.7,
+    aperture(ctx, W, H, clear, prism, glass, glassHi) {
+      const x0 = W * 0.1, x1 = W * 0.9, yb = H * 0.9, rr = (x1 - x0) / 2, yc = H * 0.1 + rr;
+      ctx.fillStyle = clear; ctx.beginPath();
+      ctx.moveTo(x0, yb); ctx.lineTo(x0, yc); ctx.arc(W / 2, yc, rr, Math.PI, 0); ctx.lineTo(x1, yb); ctx.closePath(); ctx.fill();
+      bar(ctx, W / 2 - W * 0.014, H * 0.1, W * 0.028, yb - H * 0.1);
+      bar(ctx, x0, yc + H * 0.06, x1 - x0, H * 0.018);
+      // glass bottle on the sill: lets light through, tinted
+      const cx = W * 0.6, base = yb, bw = W * 0.085, sh = H * 0.72, nw = W * 0.026, top = H * 0.6;
+      const bottle = () => {
+        ctx.beginPath();
+        ctx.moveTo(cx - bw, base);
+        ctx.lineTo(cx - bw, sh + H * 0.03);
+        ctx.quadraticCurveTo(cx - bw, sh - H * 0.02, cx - nw, sh - H * 0.05);
+        ctx.lineTo(cx - nw, top); ctx.lineTo(cx + nw, top);
+        ctx.lineTo(cx + nw, sh - H * 0.05);
+        ctx.quadraticCurveTo(cx + bw, sh - H * 0.02, cx + bw, sh + H * 0.03);
+        ctx.lineTo(cx + bw, base); ctx.closePath();
+      };
+      bottle(); ctx.fillStyle = "#000"; ctx.fill();
+      bottle(); ctx.fillStyle = glass; ctx.fill();
+      ctx.fillStyle = glassHi; ctx.fillRect(cx - bw * 0.45, sh + H * 0.01, bw * 0.28, base - sh - H * 0.03);
+      ctx.fillStyle = "#000"; ctx.fillRect(cx - nw * 1.25, top - H * 0.012, nw * 2.5, H * 0.016);
+    },
+    foliage(ctx, W, H) {
+      // a palm frond leaning in from the top right
+      const r = rng(41);
+      ctx.strokeStyle = ctx.fillStyle = "#000"; ctx.lineCap = "round";
+      const p0 = [W * 1.05, H * 0.08], p1 = [W * 0.62, H * 0.18], p2 = [W * 0.22, H * 0.42];
+      const at = t => [(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
+      ctx.globalAlpha = 0.92; ctx.lineWidth = W * 0.012;
+      ctx.beginPath(); ctx.moveTo(...p0); ctx.quadraticCurveTo(...p1, ...p2); ctx.stroke();
+      for (let i = 0; i < 26; i++) {
+        const t = 0.05 + i / 27;
+        const [x, y] = at(t), [x2, y2] = at(t + 0.01);
+        const ang = Math.atan2(y2 - y, x2 - x);
+        const len = W * (0.2 - t * 0.12) * (0.85 + r() * 0.3);
+        for (const side of [-1, 1]) {
+          const a = ang + side * (0.75 + r() * 0.2);
+          ctx.globalAlpha = 0.8 + r() * 0.18; ctx.lineWidth = W * 0.024 * (1 - t * 0.45);
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5 + len * 0.08, x + Math.cos(a) * len, y + Math.sin(a) * len + len * 0.22);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+  },
+  {
+    id: "persiana", name: "Persiana", mode: 0, sway: 0.12,
+    aperture(ctx, W, H, clear) { frameRect(ctx, W, H, clear); },
+    foliage(ctx, W, H) {
+      ctx.fillStyle = "#000";
+      const top = H * 0.1, bottom = H * 0.68, step = H * 0.047;
+      for (let y = top; y < bottom; y += step) {
+        ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-0.025);
+        ctx.globalAlpha = 0.93; ctx.fillRect(-W * 0.45, 0, W * 0.9, step * 0.6);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 0.95; ctx.fillRect(W * 0.1, bottom, W * 0.8, H * 0.018);
+      ctx.fillRect(W * 0.78, H * 0.1, W * 0.007, H * 0.7);
+      ctx.beginPath(); ctx.arc(W * 0.7835, H * 0.81, W * 0.012, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    },
+  },
+  {
+    id: "follaje", name: "Follaje", mode: 1, sway: 1, cool: true,
+    aperture() {}, foliage() {},
+    thumb(ctx, W, H) {
+      const r = rng(5);
+      for (let i = 0; i < 90; i++) {
+        const x = W * (0.1 + r() * 0.8), y = H * (0.1 + r() * 0.8), s = W * (0.012 + r() * 0.03);
+        const d = Math.hypot(x / W - 0.5, y / H - 0.5);
+        if (d > 0.45 || r() < 0.3) continue;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, s);
+        g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+      }
+    },
+  },
+  {
+    id: "agua", name: "Agua", mode: 2, sway: 1,
+    aperture() {}, foliage() {},
+    thumb(ctx, W, H) {
+      const r = rng(9);
+      ctx.save(); ctx.beginPath(); ctx.ellipse(W / 2, H * 0.48, W * 0.42, H * 0.2, 0, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = W * 0.008;
+      for (let i = 0; i < 26; i++) {
+        const x = W * r(), y = H * (0.25 + r() * 0.5), s = W * (0.04 + r() * 0.05);
+        ctx.beginPath(); ctx.moveTo(x - s, y);
+        ctx.bezierCurveTo(x - s * 0.3, y - s * 0.6, x + s * 0.3, y + s * 0.6, x + s, y - s * 0.1); ctx.stroke();
+      }
+      ctx.restore();
+    },
+  },
+  {
+    id: "lluvia", name: "Lluvia", mode: 3, sway: 0, overcast: true,
+    aperture(ctx, W, H, clear) {
+      frameRect(ctx, W, H, clear);
+      bar(ctx, W * 0.5 - W * 0.016, H * 0.1, W * 0.032, H * 0.8);
+      bar(ctx, W * 0.1, H * 0.36, W * 0.8, H * 0.022);
+      bar(ctx, W * 0.1, H * 0.63, W * 0.8, H * 0.022);
+    },
+    foliage() {},
+    thumbExtra(ctx, W, H) {
+      const r = rng(3);
+      ctx.globalCompositeOperation = "multiply";
+      for (let i = 0; i < 70; i++) {
+        const x = W * (0.1 + r() * 0.8), y = H * (0.1 + r() * 0.8), s = W * (0.006 + r() * 0.012);
+        ctx.fillStyle = "rgba(90,90,90,1)"; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalCompositeOperation = "source-over";
+    },
+  },
+  {
+    id: "prisma", name: "Prisma", mode: 0, sway: 0.3, prism: true,
+    aperture(ctx, W, H, clear, prism) {
+      frameRect(ctx, W, H, clear);
+      bar(ctx, W * 0.1, H * 0.62, W * 0.8, H * 0.024);
+      const cx = W * 0.56, cy = H * 0.36, s = W * 0.075;
+      ctx.beginPath(); ctx.moveTo(cx, cy - s * 1.4); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s * 1.6); ctx.lineTo(cx - s, cy); ctx.closePath();
+      ctx.fillStyle = prism; ctx.fill();
+    },
+    foliage(ctx, W, H) {
+      ctx.strokeStyle = "#000"; ctx.lineWidth = W * 0.006; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.moveTo(W * 0.56, H * 0.1); ctx.lineTo(W * 0.56, H * 0.36 - W * 0.075 * 1.4); ctx.stroke();
+      ctx.globalAlpha = 1;
+    },
+  },
+];
+
+function makeMasks(scene) {
+  const ap = document.createElement("canvas"); ap.width = TEX_W; ap.height = TEX_H;
+  const a = ap.getContext("2d");
+  a.fillStyle = "#000"; a.fillRect(0, 0, TEX_W, TEX_H);
+  scene.aperture(a, TEX_W, TEX_H, "#f00", "#0f0", "#0000b0", "#0000ff");
+  const fo = document.createElement("canvas"); fo.width = TEX_W; fo.height = TEX_H;
+  const f = fo.getContext("2d");
+  f.fillStyle = "#fff"; f.fillRect(0, 0, TEX_W, TEX_H);
+  f.save(); scene.foliage(f, TEX_W, TEX_H); f.restore();
+  // power-of-two copies so the GPU can build mipmaps (cheap wide blur)
+  const pot = src => { const c = document.createElement("canvas"); c.width = 512; c.height = 1024; c.getContext("2d").drawImage(src, 0, 0, 512, 1024); return c; };
+  return { ap, fo, apGl: pot(ap), foGl: pot(fo) };
+}
+
+/* ---------- WebGL ---------- */
+const canvas = document.getElementById("wall");
+const gl = canvas.getContext("webgl", { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+if (!gl) {
+  const d = document.createElement("div"); d.className = "fallback";
+  d.textContent = "Este navegador no tiene WebGL activado, que hace falta para dibujar la luz.";
+  document.body.appendChild(d);
+}
+
+const VS = `attribute vec2 p; varying vec2 vUv; void main(){ vUv = p*0.5+0.5; gl_Position = vec4(p,0.0,1.0); }`;
+const FS = `
+precision highp float;
+varying vec2 vUv;
+uniform vec2 uWallMin, uWallMax;
+uniform vec3 uS, uC, uN, uU;
+uniform vec2 uHalf;
+uniform vec3 uSunCol, uAmb, uAlbedo;
+uniform float uTime, uSway, uBlurBase, uBlurK, uPrism, uInc, uMode, uFade;
+uniform sampler2D tAp, tFol;
+
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
+}
+float fol(vec2 q, float bias){
+  vec2 w = vec2(sin(uTime*0.9 + q.y*9.0) + 0.5*sin(uTime*1.7 + q.x*13.0),
+                cos(uTime*0.7 + q.x*7.0) + 0.4*sin(uTime*1.3 + q.y*11.0)) * 0.0042 * uSway;
+  return texture2D(tFol, q + w, bias).r;
+}
+vec3 spectral(float f){
+  return clamp(vec3(abs(f*6.0-3.0)-1.0, 2.0-abs(f*6.0-2.0), 2.0-abs(f*6.0-4.0)), 0.0, 1.0);
+}
+float notStep(float a, float b, float x){ return 1.0 - smoothstep(a, b, x); }
+
+// light through a tree canopy: soft round spots that drift with the wind
+float blobLayer(vec2 p, float sc, float soft, float seed, float density, float speed){
+  vec2 g = p * sc + seed;
+  vec2 id = floor(g), f = fract(g);
+  float s = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = id + vec2(float(x), float(y));
+    float h = hash(c + seed);
+    vec2 jit = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.7 + 0.15;
+    vec2 sway = 0.16 * vec2(sin(uTime * speed + h * 6.28), cos(uTime * speed * 0.8 + h * 5.0)) * uSway;
+    vec2 d = vec2(float(x), float(y)) + jit + sway - f;
+    d = vec2(d.x * 0.82 - d.y * 0.57, d.x * 0.57 + d.y * 0.82); // leaves throw ovals, tilted
+    d.x *= 0.72;
+    float r = 0.3 + 0.22 * hash(c + 11.0);
+    float on = step(1.0 - density, hash(c + 5.0));
+    s = max(s, on * notStep(r * (1.0 - soft), r, length(d)));
+  }
+  return s;
+}
+// light through a tree canopy: overlapping ovals at several depths, drifting with the wind
+float dapple(vec2 m, float soft){
+  vec2 p = (m - vec2(0.5, 0.5)) * vec2(1.0, uHalf.y / uHalf.x);
+  float far  = blobLayer(p, 1.7, 0.9, 0.0, 0.78, 0.35);
+  float mid  = blobLayer(p, 3.0, clamp(0.25 + soft, 0.0, 0.9), 7.0, 0.68, 0.55);
+  float near = blobLayer(p, 5.2, clamp(0.3 + soft, 0.0, 0.9), 13.0, 0.5, 0.8);
+  float gust = 0.8 + 0.2 * vnoise(p * 1.5 + vec2(uTime * 0.05, 0.0));
+  return clamp(0.06 + (far * 0.6 + mid * 0.8 + near * 0.6) * gust, 0.0, 1.0);
+}
+
+// light reflected off moving water
+float caustic(vec2 m){
+  vec2 p = (m - vec2(0.5, 0.52)) * vec2(1.0, uHalf.y / uHalf.x);
+  float region = notStep(0.18, 0.62, length(p * vec2(0.8, 1.7)));
+  vec2 uv = p * 1.6 + 3.0;
+  float t = uTime * 0.32 + 23.0;
+  vec2 pp = mod(uv * 6.28318, 6.28318) - 250.0;
+  vec2 i = pp; float c = 1.0;
+  for (int n = 0; n < 5; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = pp + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+    c += 1.0 / length(vec2(pp.x / (sin(i.x + tt) / 0.005), pp.y / (cos(i.y + tt) / 0.005)));
+  }
+  c /= 5.0; c = 1.17 - pow(c, 1.4);
+  float v = clamp(pow(abs(c), 8.0), 0.0, 1.6);
+  return region * (0.16 + v * 0.85);
+}
+
+// raindrops on the window pane and a few running down
+float rain(vec2 m){
+  vec2 q = m * vec2(1.0, uHalf.y / uHalf.x);
+  float mod1 = 0.0;
+  for (int L = 0; L < 2; L++) {
+    float sc = L == 0 ? 15.0 : 27.0;
+    vec2 g = q * sc + float(L) * 5.0;
+    vec2 id = floor(g), f = fract(g);
+    float h = hash(id + float(L) * 9.0);
+    float life = fract(h * 7.0 + uTime * 0.015);
+    float on = step(0.45, h) * smoothstep(0.0, 0.1, life) * notStep(0.85, 1.0, life);
+    vec2 c = vec2(hash(id + 1.3), hash(id + 2.7)) * 0.6 + 0.2;
+    float r = 0.12 + 0.2 * hash(id + 4.1);
+    float d = length(f - c) / r;
+    float core = notStep(0.0, 0.55, length(f - c - vec2(0.0, -0.3 * r)) / r);
+    float ring = smoothstep(0.55, 0.95, d) * notStep(0.95, 1.05, d);
+    mod1 += on * (core * 0.9 - ring * 0.6);
+  }
+  float col = floor(q.x * 22.0);
+  float hc = hash(vec2(col, 3.0));
+  if (hc > 0.72) {
+    float x = fract(q.x * 22.0) - 0.5;
+    float head = 1.2 - fract(uTime * 0.035 * (0.6 + hc) + hc * 5.0) * 1.6;
+    float dy = (q.y - head * uHalf.y / uHalf.x) * 22.0;
+    float drop = notStep(0.0, 0.35, length(vec2(x, max(dy, 0.0) * 0.25 + min(dy, 0.0))));
+    float trail = notStep(0.0, 0.08, abs(x)) * step(0.0, dy) * exp(-dy * 0.08);
+    mod1 += drop * 1.0 + trail * 0.35;
+  }
+  return 1.0 + mod1;
+}
+
+void main(){
+  vec2 wp = mix(uWallMin, uWallMax, vUv);
+  vec3 P = vec3(wp, 0.0);
+  float t = dot(P - uC, uN) / dot(uS, uN);
+  vec3 Q = P - uS * t;
+  vec2 m = vec2(dot(Q - uC, uU) / (2.0*uHalf.x) + 0.5, (Q.y - uC.y) / (2.0*uHalf.y) + 0.5);
+  // shadows of things near the sill stay crisp; the top of the window is farther away and softer
+  float r = (uBlurBase + uBlurK * max(t, 0.0)) * mix(0.55, 1.7, clamp(m.y, 0.0, 1.0));
+  vec2 rr = vec2(r / (2.0*uHalf.x), r / (2.0*uHalf.y));
+
+  float direct = 0.0, glass = 0.0, halo = 0.0;
+  float bias = clamp(log2(max(rr.x * 512.0 * 0.12, 1.0)), 0.0, 4.0);
+  const float rot = 0.0; // a per-pixel random rotation would break the GPU's mip level selection
+  vec3 rainbow = vec3(0.0);
+  if (uMode < 0.5 || uMode > 2.5) {
+    for (int i = 0; i < 24; i++) {
+      float fi = float(i);
+      float a = fi * 2.39996323 + rot;
+      vec2 q = m + vec2(cos(a), sin(a)) * sqrt((fi + 0.5) / 24.0) * rr;
+      vec4 ap = texture2D(tAp, q, bias);
+      float f = fol(q, bias);
+      direct += ap.r * f; glass += ap.b * f;
+    }
+    direct /= 24.0; glass /= 24.0;
+    for (int i = 0; i < 8; i++) {
+      float fi = float(i);
+      float a = fi * 2.39996323 + rot;
+      vec2 q = m + vec2(cos(a), sin(a)) * sqrt((fi + 0.5) / 8.0) * rr * 4.5;
+      vec4 ap = texture2D(tAp, q, bias + 2.0);
+      halo += (ap.r + ap.b * 0.5) * texture2D(tFol, q, bias + 2.0).r;
+    }
+    halo /= 8.0;
+    if (uMode > 2.5) { direct *= rain(m); }
+  } else if (uMode < 1.5) {
+    direct = dapple(m, clamp(r * 1.6, 0.0, 0.3));
+    halo = blobLayer((m - 0.5) * vec2(1.0, uHalf.y / uHalf.x), 1.7, 0.95, 0.0, 0.62, 0.35) * 0.5;
+  } else {
+    direct = caustic(m);
+    halo = notStep(0.1, 0.7, length((m - vec2(0.5, 0.52)) * vec2(0.8, 1.7 * uHalf.y / uHalf.x))) * 0.45;
+  }
+  if (t < 0.0) { direct = 0.0; glass = 0.0; halo = 0.0; }
+  // low sun: the patch is strongest at the sill and fades toward the top
+  float fade = 1.0 - uFade * smoothstep(0.25, 1.0, m.y);
+  direct *= fade; glass *= mix(1.0, fade, 0.5); halo *= fade;
+
+  if (uPrism > 0.5) {
+    vec2 base = m + vec2(0.5 + 0.012*sin(uTime*0.35), 0.2);
+    for (int k = 0; k < 9; k++) {
+      float f = float(k) / 8.0;
+      vec2 q = base + vec2(-f * 0.12, f * 0.03);
+      float g = texture2D(tAp, q).g + texture2D(tAp, q + rr*0.6).g + texture2D(tAp, q - rr*0.6).g;
+      rainbow += g / 3.0 * spectral(f);
+    }
+    rainbow *= 0.7;
+  }
+
+  // plaster wall
+  float n = vnoise(wp * 3.0) * 0.6 + vnoise(wp * 9.0) * 0.4;
+  vec3 albedo = uAlbedo * (0.94 + 0.09 * n);
+  float vig = notStep(0.3, 1.2, length((vUv - vec2(0.5, 0.55)) * vec2(1.0, 1.2)));
+  vec3 amb = uAmb * mix(0.62, 1.0, vig);
+  vec3 glassTint = vec3(1.0, 0.5, 0.12) * 0.75;
+  vec3 lit = uSunCol * uInc * (direct + glass * glassTint * 1.1 + halo * 0.24) + rainbow * uSunCol * uInc;
+  // raking sunlight brings out the plaster's relief, more so when the sun is low
+  float relief = vnoise(wp * 26.0) * 0.6 + vnoise(wp * 60.0) * 0.4;
+  lit *= 1.0 + (relief - 0.5) * (0.16 + 0.22 * uFade);
+  vec3 col = albedo * (amb + lit);
+  col = 1.0 - exp(-col * 1.55);
+  col += (hash(gl_FragCoord.xy) - 0.5) / 110.0;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+let prog, U = {}, texAp, texFol;
+function compile(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function mkTex() {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+if (gl) {
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  for (const n of ["uWallMin", "uWallMax", "uS", "uC", "uN", "uU", "uHalf", "uSunCol", "uAmb", "uAlbedo", "uTime", "uSway", "uBlurBase", "uBlurK", "uPrism", "uInc", "uMode", "uFade", "tAp", "tFol"])
+    U[n] = gl.getUniformLocation(prog, n);
+  texAp = mkTex(); texFol = mkTex();
+  gl.uniform1i(U.tAp, 0); gl.uniform1i(U.tFol, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+}
+
+/* ---------- Room geometry and light ---------- */
+// Wall: plane z = 0, seen face-on. Window: behind the viewer, tilted by BETA, centre C.
+// The window sits on a side wall, front right, turned BETA away from the wall we look at. Sunlight is
+// projected through it with parallel rays, so its vertical edges stay vertical on the wall while its
+// horizontal edges tilt, and the patch stretches as the sun swings round, like real side light.
+const BETA = -55 * rad;
+const N = [Math.sin(BETA), 0, -Math.cos(BETA)];       // into the room
+const UAX = [Math.cos(BETA), 0, Math.sin(BETA)];      // along the window, horizontal
+const OUT = N.map(v => -v);                            // out of the window
+const C = [1.2, 3.0, 1.6];
+// direction of the sun's rays in room space for an angle around the window (deg, + toward UAX) and an altitude
+function rayDir(relDeg, altDeg) {
+  const r = relDeg * rad, a = altDeg * rad;
+  const L = [0, 1, 2].map(i => Math.cos(a) * (Math.cos(r) * OUT[i] + Math.sin(r) * UAX[i]) + (i === 1 ? Math.sin(a) : 0));
+  return L.map(v => -v);
+}
+const ALBEDO = [0.93, 0.8, 0.67];
+
+function ramp(stops, x) {
+  if (x <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) if (x <= stops[i][0]) {
+    const [x0, c0] = stops[i - 1], [x1, c1] = stops[i], t = (x - x0) / (x1 - x0);
+    return c0.map((v, k) => lerp(v, c1[k], t));
+  }
+  return stops[stops.length - 1][1];
+}
+// sun colour by altitude (degrees)
+const SUN_COL = [[0.6, [1.0, 0.15, 0.02]], [3, [1.0, 0.22, 0.03]], [6, [1.0, 0.36, 0.08]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.78, 0.52]], [25, [1.0, 0.86, 0.72]], [50, [1.0, 0.93, 0.84]]];
+// room light by altitude: brown night, red dawn, terracotta day
+// dusk and night are a dark plum brown; the deep reds come from the sun patch itself
+const AMB = [[-18, [0.085, 0.07, 0.1]], [-8, [0.1, 0.08, 0.11]], [-3, [0.13, 0.1, 0.12]], [0.5, [0.17, 0.12, 0.13]], [2, [0.22, 0.11, 0.06]], [5, [0.33, 0.19, 0.12]], [9, [0.45, 0.3, 0.22]], [14, [0.53, 0.37, 0.28]], [30, [0.57, 0.43, 0.35]]];
+const NIGHT_COL = [1.0, 0.55, 0.24];
+// outdoor-feeling scenes: neutral grey wall by day, blue moonlit night
+const ALBEDO_COOL = [0.9, 0.88, 0.85];
+const AMB_COOL = [[-18, [0.09, 0.12, 0.2]], [-8, [0.1, 0.12, 0.21]], [-3, [0.15, 0.13, 0.18]], [0.5, [0.2, 0.15, 0.16]], [3, [0.27, 0.2, 0.18]], [8, [0.42, 0.38, 0.35]], [16, [0.56, 0.55, 0.53]], [30, [0.62, 0.61, 0.6]]];
+const NIGHT_COL_COOL = [0.55, 0.7, 1.0];
+const S_NIGHT = rayDir(-30, 14);
+const tone = x => 1 - Math.exp(-x * 1.55);
+
+function lightFor(pos, lat, scene) {
+  const windowAz = lat < 0 ? 0 : 180; // the window faces the equator
+  const rel = ((pos.bearing - windowAz + 540) % 360) - 180;
+  const facing = smooth(165, 125, Math.abs(rel));
+  const low = 1 - smooth(0, 30, pos.alt);              // 1 near the horizon
+  // compress the real sky into the range this window can see: morning upright, evening long and stretched
+  const hemi = lat < 0 ? 1 : -1;
+  const relGeo = -20 - hemi * clamp(rel, -125, 125) * 0.28;
+  const geoAlt = 3 + clamp(pos.alt, 0, 90) * 0.55;
+  let S = rayDir(relGeo, geoAlt);
+  const night = smooth(-1, -8, pos.alt);
+  S = S.map((v, i) => lerp(v, S_NIGHT[i], night));
+  const sl = Math.hypot(...S); S = S.map(v => v / sl);
+
+  // the sun drops behind the horizon line of nearby buildings a few minutes before it sets
+  const sunStrength = smooth(0.6, 5, pos.alt) * facing;
+  let sc = ramp(SUN_COL, pos.alt).map(v => v * sunStrength * 1.6);
+  const nightStrength = smooth(-10, -16, pos.alt) * 0.12;
+  const nightCol = scene.cool ? NIGHT_COL_COOL : NIGHT_COL;
+  sc = sc.map((v, i) => v + nightCol[i] * nightStrength * (scene.cool ? 0.9 : 1));
+  let amb = ramp(scene.cool ? AMB_COOL : AMB, pos.alt);
+  const albedo = scene.cool ? ALBEDO_COOL : ALBEDO;
+  if (scene.overcast) { // grey sky: weaker, desaturated sun and a flatter room
+    const lum = sc[0] * 0.3 + sc[1] * 0.55 + sc[2] * 0.15;
+    sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65) * 0.62);
+    const al = amb[0] * 0.3 + amb[1] * 0.55 + amb[2] * 0.15;
+    amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45));
+  }
+  const inc = lerp(0.6, 1.0, -S[2]);
+  const blurK = (0.004 + 0.009 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
+  const tG = -C[2] / S[2];
+  const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
+  const wallDisp = amb.map((v, i) => tone(albedo[i] * v));
+  const litDisp = amb.map((v, i) => tone(albedo[i] * (v + sc[i] * inc)));
+  const fade = 0.8 * (1 - smooth(4, 28, pos.alt));
+  return { S, sc, amb, albedo, inc, blurK, center, wallDisp, litDisp, fade };
+}
+
+/* ---------- State ---------- */
+const $ = id => document.getElementById(id);
+const state = {
+  sceneIdx: Math.max(0, SCENES.findIndex(s => s.id === store.get("scene"))),
+  place: null,
+  mode: "live",          // live | manual | play
+  manualMin: 720,
+  playStart: 0, playFrom: 0,
+};
+function loadPlace() {
+  const saved = store.get("place");
+  if (saved) {
+    try {
+      const p = JSON.parse(saved);
+      if (p && typeof p.lat === "number" && typeof p.lon === "number" && typeof p.tz === "string") return p;
+    } catch {}
+  }
+  return PLACES.find(p => p.tz === viewerTz) || PLACES[0];
+}
+state.place = loadPlace();
+
+/* ---------- Day timeline (sunrise/sunset + slider gradient) ---------- */
+let day = null;
+function computeDay(nowMs) {
+  const { lat, lon, tz } = state.place;
+  const p = partsIn(nowMs, tz);
+  const key = [p.y, p.m, p.d, lat, lon, tz].join("|");
+  if (day && day.key === key) return day;
+  const at = mins => msFromLocal(p.y, p.m, p.d, mins, tz);
+  const alts = [];
+  for (let mm = 0; mm <= 1440; mm += 10) alts.push(sunPosition(at(mm), lat, lon).alt);
+  const H0 = -0.833;
+  const cross = (i, rising) => {
+    let lo = i * 10, hi = (i + 1) * 10;
+    for (let k = 0; k < 14; k++) {
+      const mid = (lo + hi) / 2, a = sunPosition(at(mid), lat, lon).alt;
+      if ((a > H0) === rising) hi = mid; else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  let rise = null, set = null;
+  for (let i = 0; i < alts.length - 1; i++) {
+    if (alts[i] <= H0 && alts[i + 1] > H0 && rise === null) rise = cross(i, true);
+    if (alts[i] > H0 && alts[i + 1] <= H0 && set === null) set = cross(i, false);
+  }
+  const stops = [];
+  for (let i = 0; i < alts.length; i += 3) {
+    const a = alts[i];
+    const c = a < -8 ? [34, 42, 66] : a < -2 ? [86, 84, 120] : a < 6 ? [236, 150, 92] : a < 15 ? [242, 210, 160] : [190, 216, 232];
+    stops.push(`rgb(${c.join(",")}) ${(i * 10 / 1440 * 100).toFixed(2)}%`);
+  }
+  day = { key, rise, set, gradient: `linear-gradient(90deg, ${stops.join(",")})`, y: p.y, m: p.m, d: p.d };
+  return day;
+}
+
+/* ---------- UI: places ---------- */
+const sel = $("place");
+for (const p of PLACES) sel.add(new Option(p.name, p.id));
+sel.add(new Option("Mi ubicación", "geo"));
+sel.add(new Option("Coordenadas…", "custom"));
+function syncPlaceUI() {
+  const p = state.place;
+  sel.value = PLACES.some(x => x.id === p.id) ? p.id : (p.id === "geo" ? "geo" : "custom");
+  $("custom").hidden = sel.value !== "custom";
+  $("lat").value = p.lat.toFixed(2); $("lon").value = p.lon.toFixed(2);
+  $("tzNote").textContent = "Hora de " + p.tz.replace(/_/g, " ").split("/").pop();
+  day = null; thumbKey = "";
+}
+function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); }
+sel.addEventListener("change", () => {
+  $("geoNote").hidden = true;
+  const v = sel.value;
+  if (v === "custom") {
+    setPlace({ id: "custom", name: "Coordenadas", lat: state.place.lat, lon: state.place.lon, tz: viewerTz });
+  } else if (v === "geo") {
+    const fail = () => {
+      $("geoNote").hidden = false;
+      $("geoNote").textContent = "El navegador no compartió tu ubicación. Elegí una ciudad o escribí tus coordenadas.";
+      syncPlaceUI();
+    };
+    if (!navigator.geolocation) return fail();
+    try {
+      navigator.geolocation.getCurrentPosition(
+        pos => setPlace({ id: "geo", name: "Mi ubicación", lat: pos.coords.latitude, lon: pos.coords.longitude, tz: viewerTz }),
+        fail, { timeout: 8000, maximumAge: 36e5 });
+    } catch { fail(); }
+  } else {
+    setPlace(PLACES.find(p => p.id === v));
+  }
+});
+for (const id of ["lat", "lon"]) $(id).addEventListener("change", () => {
+  const lat = clamp(parseFloat($("lat").value) || 0, -89.9, 89.9);
+  const lon = clamp(parseFloat($("lon").value) || 0, -180, 180);
+  setPlace({ id: "custom", name: "Coordenadas", lat, lon, tz: viewerTz });
+});
+
+/* ---------- UI: scenes and thumbnails ---------- */
+const scenesEl = $("scenes");
+const masks = SCENES.map(makeMasks);
+const THUMB_W = 232, THUMB_H = 145;
+// white-on-black light mask for each thumbnail, built once
+const thumbMasks = SCENES.map((s, i) => {
+  const cv = document.createElement("canvas"); cv.width = THUMB_W; cv.height = THUMB_H;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#000"; c.fillRect(0, 0, THUMB_W, THUMB_H);
+  if (s.thumb) { s.thumb(c, THUMB_W, THUMB_H); return cv; }
+  const tmp = document.createElement("canvas"); tmp.width = TEX_W; tmp.height = TEX_H;
+  const t = tmp.getContext("2d");
+  t.fillStyle = "#000"; t.fillRect(0, 0, TEX_W, TEX_H);
+  s.aperture(t, TEX_W, TEX_H, "#fff", "#cfe8ff", "#b07a3a", "#e0a050");
+  t.globalCompositeOperation = "multiply";
+  t.drawImage(masks[i].fo, 0, 0);
+  t.globalCompositeOperation = "source-over";
+  c.save();
+  c.filter = "blur(0.8px)";
+  c.setTransform(0.21, 0.025, -0.09, 0.118, THUMB_W * 0.42, THUMB_H * 0.02);
+  c.drawImage(tmp, 0, 0);
+  c.restore();
+  if (s.thumbExtra) s.thumbExtra(c, THUMB_W, THUMB_H);
+  return cv;
+});
+const thumbCanvases = [];
+SCENES.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.className = "scene"; b.type = "button"; b.setAttribute("aria-pressed", "false");
+  const cv = document.createElement("canvas"); cv.width = THUMB_W; cv.height = THUMB_H;
+  const lbl = document.createElement("span"); lbl.textContent = s.name;
+  b.append(cv, lbl);
+  b.addEventListener("click", () => selectScene(i));
+  scenesEl.appendChild(b);
+  thumbCanvases.push(cv);
+});
+const rgb = (c, k = 1, a = 1) => `rgba(${c.map(v => Math.round(clamp(v * k, 0, 1) * 255)).join(",")},${a})`;
+let thumbKey = "";
+const layer = document.createElement("canvas"); layer.width = THUMB_W; layer.height = THUMB_H;
+function drawThumbs(pos) {
+  SCENES.forEach((s, i) => {
+    const L = lightFor(pos, state.place.lat, s);
+    const c = thumbCanvases[i].getContext("2d");
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = rgb(L.wallDisp); c.fillRect(0, 0, THUMB_W, THUMB_H);
+    const l = layer.getContext("2d");
+    l.globalCompositeOperation = "source-over";
+    l.drawImage(thumbMasks[i], 0, 0);
+    l.globalCompositeOperation = "multiply";
+    l.fillStyle = rgb(L.litDisp.map((v, k) => Math.max(0, v - L.wallDisp[k]))); l.fillRect(0, 0, THUMB_W, THUMB_H);
+    c.globalCompositeOperation = "lighter";
+    c.drawImage(layer, 0, 0);
+    c.globalCompositeOperation = "source-over";
+  });
+}
+function selectScene(i) {
+  state.sceneIdx = i; store.set("scene", SCENES[i].id);
+  $("sceneName").textContent = SCENES[i].name;
+  [...scenesEl.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
+  if (gl) {
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAp);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masks[i].apGl); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texFol);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, masks[i].foGl); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  camX = camY = null;
+}
+
+/* ---------- UI: time ---------- */
+const range = $("time");
+function currentMinutes(nowMs) {
+  const p = partsIn(nowMs, state.place.tz);
+  return p.h * 60 + p.min + p.s / 60;
+}
+function setMode(m) {
+  state.mode = m;
+  $("playBtn").setAttribute("aria-pressed", String(m === "play"));
+  $("mode").textContent = m === "live" ? "En vivo" : m === "play" ? "Día acelerado" : "Simulado";
+}
+range.addEventListener("input", () => { state.manualMin = +range.value; setMode("manual"); });
+$("nowBtn").addEventListener("click", () => setMode("live"));
+$("playBtn").addEventListener("click", () => {
+  if (state.mode === "play") { setMode("manual"); return; }
+  state.playFrom = state.mode === "manual" ? state.manualMin : currentMinutes(Date.now());
+  state.playStart = performance.now();
+  setMode("play");
+});
+function setHidden(h) { document.body.classList.toggle("ui-hidden", h); store.set("hidden", h ? "1" : ""); }
+$("hideBtn").addEventListener("click", () => setHidden(true));
+$("showBtn").addEventListener("click", () => setHidden(false));
+canvas.addEventListener("click", () => setHidden(!document.body.classList.contains("ui-hidden")));
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("input, select")) return;
+  if (e.key === "h" || e.key === "H") setHidden(!document.body.classList.contains("ui-hidden"));
+});
+
+/* ---------- Render loop ---------- */
+let viewW = 2, viewH = 1.9, camX = null, camY = null, portrait = false;
+function resize() {
+  const scale = Math.min(devicePixelRatio || 1, 1.5); // capped so phones with 3x screens stay smooth
+  const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const aspect = innerWidth / innerHeight;
+  portrait = aspect < 1;
+  viewH = portrait ? 2.45 : 1.85; viewW = viewH * aspect;
+  if (gl) gl.viewport(0, 0, w, h);
+}
+addEventListener("resize", resize);
+
+let lastFrame = 0, lastUiMin = -1;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden || now - lastFrame < 33) return;
+  lastFrame = now;
+  const nowMs = Date.now();
+  const d = computeDay(nowMs);
+  let mins;
+  if (state.mode === "live") mins = currentMinutes(nowMs);
+  else if (state.mode === "play") {
+    mins = (state.playFrom + (now - state.playStart) / 20000 * 1440) % 1440;
+    state.manualMin = mins;
+  } else mins = state.manualMin;
+  const ms = msFromLocal(d.y, d.m, d.d, mins, state.place.tz);
+  const pos = sunPosition(ms, state.place.lat, state.place.lon);
+  const sc = SCENES[state.sceneIdx];
+  const L = lightFor(pos, state.place.lat, sc);
+
+  const shown = Math.floor(mins);
+  if (shown !== lastUiMin) {
+    lastUiMin = shown;
+    $("clock").textContent = hhmm(shown);
+    $("bubble").textContent = hhmm(shown);
+    if (document.activeElement !== range || state.mode !== "manual") range.value = String(shown);
+    $("bubble").style.left = `calc(13px + (100% - 26px) * ${shown / 1439})`;
+    range.style.background = d.gradient;
+    const rt = $("riseTick"), st = $("setTick");
+    rt.hidden = d.rise === null; st.hidden = d.set === null;
+    if (d.rise !== null) { rt.textContent = "↑ " + hhmm(d.rise); rt.style.left = `calc(13px + (100% - 26px) * ${d.rise / 1439})`; }
+    if (d.set !== null) { st.textContent = "↓ " + hhmm(d.set); st.style.left = `calc(13px + (100% - 26px) * ${d.set / 1439})`; }
+    // the panel takes on the colour of the room
+    const root = document.documentElement.style;
+    root.setProperty("--glass", rgb(L.wallDisp, 0.42, 0.62));
+    root.setProperty("--plaster", rgb(L.wallDisp));
+    const bright = L.wallDisp[0] * 0.3 + L.wallDisp[1] * 0.55 + L.wallDisp[2] * 0.15;
+    root.setProperty("--brand-ink", bright > 0.45 ? "rgba(52,36,26,.78)" : "rgba(247,239,228,.8)");
+    const key = Math.floor(mins / 4) + "|" + state.place.lat + "|" + state.place.lon;
+    if (key !== thumbKey) { thumbKey = key; drawThumbs(pos); }
+  }
+
+  if (!gl) return;
+  // the view drifts after the light patch, so it stays in frame while still visibly moving
+  const fixed = portrait ? [0, 1.45] : [0, 1.35];
+  const tx = lerp(fixed[0], L.center[0] - 0.05, portrait ? 0.95 : 0.85);
+  const ty = lerp(fixed[1], L.center[1] - (portrait ? viewH * 0.12 : 0), 0.9); // keep the patch above the panel on phones
+  const snap = camX === null || state.mode !== "live";
+  camX = snap ? tx : lerp(camX, tx, 0.05);
+  camY = snap ? ty : lerp(camY, ty, 0.05);
+  gl.uniform2f(U.uWallMin, camX - viewW / 2, camY - viewH / 2);
+  gl.uniform2f(U.uWallMax, camX + viewW / 2, camY + viewH / 2);
+  gl.uniform3fv(U.uS, L.S); gl.uniform3fv(U.uC, C); gl.uniform3fv(U.uN, N); gl.uniform3fv(U.uU, UAX);
+  gl.uniform2f(U.uHalf, WIN_W / 2 * MARGIN, WIN_H / 2 * MARGIN);
+  gl.uniform3fv(U.uSunCol, L.sc); gl.uniform3fv(U.uAmb, L.amb); gl.uniform3fv(U.uAlbedo, L.albedo);
+  gl.uniform1f(U.uTime, reduceMotion ? 0 : now / 1000);
+  gl.uniform1f(U.uSway, reduceMotion ? 0 : sc.sway);
+  gl.uniform1f(U.uBlurBase, 0.0035); gl.uniform1f(U.uBlurK, L.blurK);
+  gl.uniform1f(U.uPrism, sc.prism ? 1 : 0);
+  gl.uniform1f(U.uMode, sc.mode);
+  gl.uniform1f(U.uInc, L.inc);
+  gl.uniform1f(U.uFade, sc.mode === 0 || sc.mode === 3 ? L.fade : 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+// Testing hook: #t-HHMM fixes the time
+const m = /t-?(\d{2}):?(\d{2})/.exec(location.hash);
+if (m) { state.manualMin = +m[1] * 60 + +m[2]; setMode("manual"); }
+
+syncPlaceUI();
+selectScene(state.sceneIdx);
+if (store.get("hidden") === "1") setHidden(true);
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
