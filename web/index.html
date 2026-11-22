@@ -18,6 +18,9 @@
   color-scheme: dark;
 }
 [hidden] { display: none !important; }
+/* inside the Mac app (wallpaper, screen saver): the wall only */
+.embed .panel, .embed .brand, .embed .show { display: none !important; }
+.embed body { cursor: none; }
 html, body { height: 100%; }
 body {
   background: var(--plaster);
@@ -218,10 +221,16 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
 "use strict";
 const rad = Math.PI / 180;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const store = {
+// The Mac app loads this page with ?mode=wallpaper|saver|preview and drives it through window.screensun.
+const params = new URLSearchParams(location.search);
+const EMBED = params.get("mode");
+if (EMBED) document.documentElement.classList.add("embed");
+const store = EMBED ? { get() { return null; }, set() {} } : {
   get(k) { try { return localStorage.getItem("screensun:" + k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem("screensun:" + k, v); } catch {} },
 };
+let targetFps = Math.min(60, Math.max(1, +params.get("fps") || 30));
+let paused = false;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -779,13 +788,15 @@ function lightFor(pos, lat, scene) {
 /* ---------- State ---------- */
 const $ = id => document.getElementById(id);
 const state = {
-  sceneIdx: Math.max(0, SCENES.findIndex(s => s.id === store.get("scene"))),
+  sceneIdx: Math.max(0, SCENES.findIndex(s => s.id === (params.get("scene") || store.get("scene")))),
   place: null,
   mode: "live",          // live | manual | play
   manualMin: 720,
   playStart: 0, playFrom: 0,
 };
 function loadPlace() {
+  const plat = parseFloat(params.get("lat")), plon = parseFloat(params.get("lon"));
+  if (isFinite(plat) && isFinite(plon)) return { id: "embed", name: params.get("name") || "", lat: plat, lon: plon, tz: params.get("tz") || viewerTz };
   const saved = store.get("place");
   if (saved) {
     try {
@@ -962,9 +973,9 @@ $("playBtn").addEventListener("click", () => {
 function setHidden(h) { document.body.classList.toggle("ui-hidden", h); store.set("hidden", h ? "1" : ""); }
 $("hideBtn").addEventListener("click", () => setHidden(true));
 $("showBtn").addEventListener("click", () => setHidden(false));
-canvas.addEventListener("click", () => setHidden(!document.body.classList.contains("ui-hidden")));
+canvas.addEventListener("click", () => { if (!EMBED) setHidden(!document.body.classList.contains("ui-hidden")); });
 addEventListener("keydown", e => {
-  if (e.target.closest && e.target.closest("input, select")) return;
+  if (EMBED || (e.target.closest && e.target.closest("input, select"))) return;
   if (e.key === "h" || e.key === "H") setHidden(!document.body.classList.contains("ui-hidden"));
 });
 
@@ -984,7 +995,7 @@ addEventListener("resize", resize);
 let lastFrame = 0, lastUiMin = -1;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (document.hidden || now - lastFrame < 33) return;
+  if (paused || document.hidden || now - lastFrame < 1000 / targetFps - 2) return;
   lastFrame = now;
   const nowMs = Date.now();
   const d = computeDay(nowMs);
@@ -1018,7 +1029,7 @@ function frame(now) {
     const bright = L.wallDisp[0] * 0.3 + L.wallDisp[1] * 0.55 + L.wallDisp[2] * 0.15;
     root.setProperty("--brand-ink", bright > 0.45 ? "rgba(52,36,26,.78)" : "rgba(247,239,228,.8)");
     const key = Math.floor(mins / 4) + "|" + state.place.lat + "|" + state.place.lon;
-    if (key !== thumbKey) { thumbKey = key; drawThumbs(pos); }
+    if (!EMBED && key !== thumbKey) { thumbKey = key; drawThumbs(pos); }
   }
 
   if (!gl) return;
@@ -1047,6 +1058,20 @@ function frame(now) {
 // Testing hook: #t-HHMM fixes the time
 const m = /t-?(\d{2}):?(\d{2})/.exec(location.hash);
 if (m) { state.manualMin = +m[1] * 60 + +m[2]; setMode("manual"); }
+
+// Bridge for the Mac app
+window.screensun = {
+  setScene(id) { const i = SCENES.findIndex(s => s.id === id); if (i >= 0) selectScene(i); },
+  setPlace(lat, lon, tz, name) {
+    if (!isFinite(+lat) || !isFinite(+lon)) return;
+    state.place = { id: "embed", name: name || "", lat: +lat, lon: +lon, tz: tz || viewerTz };
+    day = null; thumbKey = ""; lastUiMin = -1;
+  },
+  setPaused(p) { paused = !!p; },
+  setFps(f) { targetFps = Math.min(60, Math.max(1, +f || 30)); },
+  setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
+  scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
+};
 
 syncPlaceUI();
 selectScene(state.sceneIdx);

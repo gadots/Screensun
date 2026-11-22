@@ -13,3 +13,7 @@ Fondo de pantalla vivo: luz del sol que entra por una ventana y cae sobre una pa
 - Tocá la pared o apretá `H` para ocultar los controles. `#t-1830` en la URL fija la hora (útil para pruebas).
 
 Abrilo directo en el navegador: `open web/index.html`.
+
+## App de Mac
+
+`mac/` tiene la app de barra de menú (fondo vivo en todas las pantallas, salvapantallas, pantalla de bloqueo, ubicación automática y ahorro de batería). Usa este mismo `web/index.html` en modo `?mode=wallpaper`. Instrucciones para compilar en [`mac/README.md`](mac/README.md).

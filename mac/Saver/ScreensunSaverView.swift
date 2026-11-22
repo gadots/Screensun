@@ -1,0 +1,148 @@
+import AppKit
+import ScreenSaver
+
+/// The Screensun screen saver. It runs inside macOS's screen saver host, so it reads its own
+/// settings (ScreenSaverDefaults) and its own bundle, not the app's.
+@objc(ScreensunSaverView)
+final class ScreensunSaverView: ScreenSaverView {
+    private var sceneView: SceneWebView?
+    private var bundle: Bundle { Bundle(for: ScreensunSaverView.self) }
+    private lazy var defaults: ScreenSaverDefaults? = ScreenSaverDefaults(forModuleWithName: bundle.bundleIdentifier ?? "app.screensun.Saver")
+    private var sheet: SaverOptionsSheet?
+
+    override init?(frame: NSRect, isPreview: Bool) {
+        super.init(frame: frame, isPreview: isPreview)
+        animationTimeInterval = 1   // the page animates itself; this timer only keeps the host awake
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        buildScene()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        buildScene()
+    }
+
+    private func buildScene() {
+        sceneView?.removeFromSuperview()
+        let options = SaverOptions(defaults: defaults)
+        let view = SceneWebView(frame: bounds, mode: isPreview ? .preview : .saver,
+                                sceneID: options.sceneID, place: options.place,
+                                fps: isPreview ? 15 : 30, bundle: bundle)
+        view.autoresizingMask = [.width, .height]
+        addSubview(view)
+        sceneView = view
+    }
+
+    override func startAnimation() {
+        super.startAnimation()
+        sceneView?.setPaused(false)
+    }
+
+    override func stopAnimation() {
+        super.stopAnimation()
+        sceneView?.setPaused(true)
+    }
+
+    override func animateOneFrame() {}
+
+    override var hasConfigureSheet: Bool { true }
+
+    override var configureSheet: NSWindow? {
+        let sheet = SaverOptionsSheet(defaults: defaults) { [weak self] in
+            self?.buildScene()
+        }
+        self.sheet = sheet
+        return sheet.window
+    }
+}
+
+/// What the screen saver shows, stored with ScreenSaverDefaults.
+struct SaverOptions {
+    var sceneID: String
+    /// Nil: pick the place from the Mac's time zone.
+    var place: Place?
+
+    init(defaults: ScreenSaverDefaults?) {
+        sceneID = defaults?.string(forKey: "scene") ?? Catalog.defaultSceneID
+        let index = defaults?.object(forKey: "placeIndex") as? Int ?? -1
+        place = Catalog.places.indices.contains(index) ? Catalog.places[index] : nil
+    }
+}
+
+/// The "Options…" sheet in System Settings › Screen Saver.
+final class SaverOptionsSheet: NSObject {
+    let window: NSWindow
+    private let defaults: ScreenSaverDefaults?
+    private let onSave: () -> Void
+    private let scenePopup = NSPopUpButton()
+    private let placePopup = NSPopUpButton()
+
+    init(defaults: ScreenSaverDefaults?, onSave: @escaping () -> Void) {
+        self.defaults = defaults
+        self.onSave = onSave
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 170),
+                          styleMask: [.titled], backing: .buffered, defer: false)
+        super.init()
+        build()
+    }
+
+    private func build() {
+        let options = SaverOptions(defaults: defaults)
+
+        for scene in Catalog.scenes { scenePopup.addItem(withTitle: scene.name) }
+        scenePopup.selectItem(at: Catalog.scenes.firstIndex { $0.id == options.sceneID } ?? 0)
+
+        placePopup.addItem(withTitle: "Según la zona horaria")
+        for place in Catalog.places { placePopup.addItem(withTitle: place.name) }
+        let placeIndex = defaults?.object(forKey: "placeIndex") as? Int ?? -1
+        placePopup.selectItem(at: Catalog.places.indices.contains(placeIndex) ? placeIndex + 1 : 0)
+
+        let grid = NSGridView(views: [
+            [NSTextField(labelWithString: "Escena:"), scenePopup],
+            [NSTextField(labelWithString: "Lugar:"), placePopup],
+        ])
+        grid.rowSpacing = 10
+        grid.column(at: 0).xPlacement = .trailing
+
+        let note = NSTextField(wrappingLabelWithString: "La luz sigue la hora del día del lugar elegido.")
+        note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+
+        let done = NSButton(title: "Listo", target: self, action: #selector(save))
+        done.keyEquivalent = "\r"
+        let cancel = NSButton(title: "Cancelar", target: self, action: #selector(close))
+        cancel.keyEquivalent = "\u{1b}"
+        let buttons = NSStackView(views: [cancel, done])
+        buttons.spacing = 8
+
+        let stack = NSStackView(views: [grid, note, buttons])
+        stack.orientation = .vertical
+        stack.alignment = .trailing
+        stack.spacing = 14
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        let content = NSView()
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: content.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
+        window.contentView = content
+    }
+
+    @objc private func save() {
+        defaults?.set(Catalog.scenes[max(0, scenePopup.indexOfSelectedItem)].id, forKey: "scene")
+        defaults?.set(placePopup.indexOfSelectedItem - 1, forKey: "placeIndex")
+        defaults?.synchronize()
+        onSave()
+        close()
+    }
+
+    @objc private func close() {
+        window.sheetParent?.endSheet(window)
+    }
+}
