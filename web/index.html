@@ -689,10 +689,20 @@ if (gl) {
 
 /* ---------- Room geometry and light ---------- */
 // Wall: plane z = 0, seen face-on. Window: behind the viewer, tilted by BETA, centre C.
-const BETA = 24 * rad;
-const N = [Math.sin(BETA), 0, -Math.cos(BETA)];
-const UAX = [Math.cos(BETA), 0, Math.sin(BETA)];
-const C = [0.1, 2.62, 2.4];
+// The window sits on a side wall, front right, turned BETA away from the wall we look at. Sunlight is
+// projected through it with parallel rays, so its vertical edges stay vertical on the wall while its
+// horizontal edges tilt, and the patch stretches as the sun swings round, like real side light.
+const BETA = -55 * rad;
+const N = [Math.sin(BETA), 0, -Math.cos(BETA)];       // into the room
+const UAX = [Math.cos(BETA), 0, Math.sin(BETA)];      // along the window, horizontal
+const OUT = N.map(v => -v);                            // out of the window
+const C = [1.2, 3.0, 1.6];
+// direction of the sun's rays in room space for an angle around the window (deg, + toward UAX) and an altitude
+function rayDir(relDeg, altDeg) {
+  const r = relDeg * rad, a = altDeg * rad;
+  const L = [0, 1, 2].map(i => Math.cos(a) * (Math.cos(r) * OUT[i] + Math.sin(r) * UAX[i]) + (i === 1 ? Math.sin(a) : 0));
+  return L.map(v => -v);
+}
 const ALBEDO = [0.93, 0.8, 0.67];
 
 function ramp(stops, x) {
@@ -708,7 +718,7 @@ const SUN_COL = [[0, [1.0, 0.36, 0.07]], [3, [1.0, 0.47, 0.12]], [8, [1.0, 0.64,
 // room light by altitude: brown night, red dawn, terracotta day
 const AMB = [[-18, [0.055, 0.04, 0.038]], [-8, [0.1, 0.07, 0.066]], [-3, [0.24, 0.12, 0.11]], [0, [0.42, 0.13, 0.08]], [4, [0.5, 0.24, 0.14]], [12, [0.55, 0.36, 0.26]], [30, [0.57, 0.43, 0.35]]];
 const NIGHT_COL = [1.0, 0.55, 0.24];
-const S_NIGHT = (() => { const v = [0.25, -0.35, -1], l = Math.hypot(...v); return v.map(x => x / l); })();
+const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
 
 function lightFor(pos, lat, scene) {
@@ -716,12 +726,11 @@ function lightFor(pos, lat, scene) {
   const rel = ((pos.bearing - windowAz + 540) % 360) - 180;
   const facing = smooth(165, 125, Math.abs(rel));
   const low = 1 - smooth(0, 30, pos.alt);              // 1 near the horizon
-  const relGeo = clamp(rel, -100, 100) * 0.55 * rad;
-  const geoAlt = (6 + clamp(pos.alt, 0, 90) / 90 * 26) * rad;
-  const hx = clamp(Math.tan(relGeo) * lerp(0.55, 1.1, low), -1.2, 1.2);
-  const hy = Math.tan(geoAlt);
-  const len = Math.hypot(hx, hy, 1);
-  let S = [hx / len, -hy / len, -1 / len];
+  // compress the real sky into the range this window can see: morning upright, evening long and stretched
+  const hemi = lat < 0 ? 1 : -1;
+  const relGeo = -20 - hemi * clamp(rel, -125, 125) * 0.28;
+  const geoAlt = 3 + clamp(pos.alt, 0, 90) * 0.55;
+  let S = rayDir(relGeo, geoAlt);
   const night = smooth(-1, -8, pos.alt);
   S = S.map((v, i) => lerp(v, S_NIGHT[i], night));
   const sl = Math.hypot(...S); S = S.map(v => v / sl);
@@ -994,8 +1003,8 @@ function frame(now) {
   if (!gl) return;
   // the view drifts after the light patch, so it stays in frame while still visibly moving
   const fixed = portrait ? [0, 1.45] : [0, 1.35];
-  const tx = lerp(fixed[0], L.center[0] - 0.05, portrait ? 0.9 : 0.7);
-  const ty = clamp(lerp(fixed[1], L.center[1] - 0.05, 0.7), viewH / 2 + 0.02, 3.2);
+  const tx = lerp(fixed[0], L.center[0] - 0.05, portrait ? 0.95 : 0.85);
+  const ty = lerp(fixed[1], L.center[1] - (portrait ? viewH * 0.12 : 0), 0.9); // keep the patch above the panel on phones
   const snap = camX === null || state.mode !== "live";
   camX = snap ? tx : lerp(camX, tx, 0.05);
   camY = snap ? ty : lerp(camY, ty, 0.05);
