@@ -405,7 +405,7 @@ const SCENES = [
     },
   },
   {
-    id: "follaje", name: "Follaje", mode: 1, sway: 1,
+    id: "follaje", name: "Follaje", mode: 1, sway: 1, cool: true,
     aperture() {}, foliage() {},
     thumb(ctx, W, H) {
       const r = rng(5);
@@ -521,27 +521,32 @@ vec3 spectral(float f){
 float notStep(float a, float b, float x){ return 1.0 - smoothstep(a, b, x); }
 
 // light through a tree canopy: soft round spots that drift with the wind
+float blobLayer(vec2 p, float sc, float soft, float seed, float density, float speed){
+  vec2 g = p * sc + seed;
+  vec2 id = floor(g), f = fract(g);
+  float s = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 c = id + vec2(float(x), float(y));
+    float h = hash(c + seed);
+    vec2 jit = vec2(hash(c + 3.1), hash(c + 7.7)) * 0.7 + 0.15;
+    vec2 sway = 0.16 * vec2(sin(uTime * speed + h * 6.28), cos(uTime * speed * 0.8 + h * 5.0)) * uSway;
+    vec2 d = vec2(float(x), float(y)) + jit + sway - f;
+    d = vec2(d.x * 0.82 - d.y * 0.57, d.x * 0.57 + d.y * 0.82); // leaves throw ovals, tilted
+    d.x *= 0.72;
+    float r = 0.3 + 0.22 * hash(c + 11.0);
+    float on = step(1.0 - density, hash(c + 5.0));
+    s = max(s, on * notStep(r * (1.0 - soft), r, length(d)));
+  }
+  return s;
+}
+// light through a tree canopy: overlapping ovals at several depths, drifting with the wind
 float dapple(vec2 m, float soft){
   vec2 p = (m - vec2(0.5, 0.5)) * vec2(1.0, uHalf.y / uHalf.x);
-  float region = notStep(0.25, 0.95, length(p * vec2(0.85, 0.7)));
-  float canopy = smoothstep(0.38, 0.72, vnoise(p * 2.0 + vec2(uTime * 0.025, 0.0)) * 0.65 + vnoise(p * 4.5 - vec2(0.0, uTime * 0.03)) * 0.35);
-  float s = 0.0;
-  for (int L = 0; L < 2; L++) {
-    float sc = L == 0 ? 6.0 : 10.5;
-    vec2 g = p * sc + float(L) * 13.0;
-    vec2 id = floor(g), f = fract(g);
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-      vec2 c = id + vec2(float(x), float(y));
-      float h = hash(c + float(L) * 17.0);
-      vec2 jit = vec2(hash(c + 3.1), hash(c + 7.7));
-      vec2 sway = 0.14 * vec2(sin(uTime * 0.8 + h * 6.28), cos(uTime * 0.6 + h * 4.0)) * uSway;
-      float d = length(vec2(float(x), float(y)) + jit + sway - f);
-      float r = (L == 0 ? 0.2 : 0.16) + 0.16 * hash(c + 11.0);
-      float on = step(0.42, hash(c + 5.0));
-      s += on * notStep(r * (0.35 - soft), r, d);
-    }
-  }
-  return region * (0.07 + 0.95 * clamp(s, 0.0, 1.0) * canopy);
+  float far  = blobLayer(p, 1.7, 0.9, 0.0, 0.78, 0.35);
+  float mid  = blobLayer(p, 3.0, clamp(0.25 + soft, 0.0, 0.9), 7.0, 0.68, 0.55);
+  float near = blobLayer(p, 5.2, clamp(0.3 + soft, 0.0, 0.9), 13.0, 0.5, 0.8);
+  float gust = 0.8 + 0.2 * vnoise(p * 1.5 + vec2(uTime * 0.05, 0.0));
+  return clamp(0.06 + (far * 0.6 + mid * 0.8 + near * 0.6) * gust, 0.0, 1.0);
 }
 
 // light reflected off moving water
@@ -628,7 +633,7 @@ void main(){
     if (uMode > 2.5) { direct *= rain(m); }
   } else if (uMode < 1.5) {
     direct = dapple(m, clamp(r * 1.6, 0.0, 0.3));
-    halo = dapple(m + vec2(0.013, 0.0), 0.3) * 0.5;
+    halo = blobLayer((m - 0.5) * vec2(1.0, uHalf.y / uHalf.x), 1.7, 0.95, 0.0, 0.62, 0.35) * 0.5;
   } else {
     direct = caustic(m);
     halo = notStep(0.1, 0.7, length((m - vec2(0.5, 0.52)) * vec2(0.8, 1.7 * uHalf.y / uHalf.x))) * 0.45;
@@ -726,6 +731,10 @@ const SUN_COL = [[0.6, [1.0, 0.15, 0.02]], [3, [1.0, 0.22, 0.03]], [6, [1.0, 0.3
 // dusk and night are a dark plum brown; the deep reds come from the sun patch itself
 const AMB = [[-18, [0.085, 0.07, 0.1]], [-8, [0.1, 0.08, 0.11]], [-3, [0.13, 0.1, 0.12]], [0.5, [0.17, 0.12, 0.13]], [2, [0.22, 0.11, 0.06]], [5, [0.33, 0.19, 0.12]], [9, [0.45, 0.3, 0.22]], [14, [0.53, 0.37, 0.28]], [30, [0.57, 0.43, 0.35]]];
 const NIGHT_COL = [1.0, 0.55, 0.24];
+// outdoor-feeling scenes: neutral grey wall by day, blue moonlit night
+const ALBEDO_COOL = [0.9, 0.88, 0.85];
+const AMB_COOL = [[-18, [0.09, 0.12, 0.2]], [-8, [0.1, 0.12, 0.21]], [-3, [0.15, 0.13, 0.18]], [0.5, [0.2, 0.15, 0.16]], [3, [0.27, 0.2, 0.18]], [8, [0.42, 0.38, 0.35]], [16, [0.56, 0.55, 0.53]], [30, [0.62, 0.61, 0.6]]];
+const NIGHT_COL_COOL = [0.55, 0.7, 1.0];
 const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
 
@@ -747,8 +756,10 @@ function lightFor(pos, lat, scene) {
   const sunStrength = smooth(0.6, 5, pos.alt) * facing;
   let sc = ramp(SUN_COL, pos.alt).map(v => v * sunStrength * 1.6);
   const nightStrength = smooth(-10, -16, pos.alt) * 0.12;
-  sc = sc.map((v, i) => v + NIGHT_COL[i] * nightStrength);
-  let amb = ramp(AMB, pos.alt);
+  const nightCol = scene.cool ? NIGHT_COL_COOL : NIGHT_COL;
+  sc = sc.map((v, i) => v + nightCol[i] * nightStrength * (scene.cool ? 0.9 : 1));
+  let amb = ramp(scene.cool ? AMB_COOL : AMB, pos.alt);
+  const albedo = scene.cool ? ALBEDO_COOL : ALBEDO;
   if (scene.overcast) { // grey sky: weaker, desaturated sun and a flatter room
     const lum = sc[0] * 0.3 + sc[1] * 0.55 + sc[2] * 0.15;
     sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65) * 0.62);
@@ -759,10 +770,10 @@ function lightFor(pos, lat, scene) {
   const blurK = (0.004 + 0.009 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
   const tG = -C[2] / S[2];
   const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
-  const wallDisp = amb.map((v, i) => tone(ALBEDO[i] * v));
-  const litDisp = amb.map((v, i) => tone(ALBEDO[i] * (v + sc[i] * inc)));
+  const wallDisp = amb.map((v, i) => tone(albedo[i] * v));
+  const litDisp = amb.map((v, i) => tone(albedo[i] * (v + sc[i] * inc)));
   const fade = 0.8 * (1 - smooth(4, 28, pos.alt));
-  return { S, sc, amb, inc, blurK, center, wallDisp, litDisp, fade };
+  return { S, sc, amb, albedo, inc, blurK, center, wallDisp, litDisp, fade };
 }
 
 /* ---------- State ---------- */
@@ -1022,7 +1033,7 @@ function frame(now) {
   gl.uniform2f(U.uWallMax, camX + viewW / 2, camY + viewH / 2);
   gl.uniform3fv(U.uS, L.S); gl.uniform3fv(U.uC, C); gl.uniform3fv(U.uN, N); gl.uniform3fv(U.uU, UAX);
   gl.uniform2f(U.uHalf, WIN_W / 2 * MARGIN, WIN_H / 2 * MARGIN);
-  gl.uniform3fv(U.uSunCol, L.sc); gl.uniform3fv(U.uAmb, L.amb); gl.uniform3fv(U.uAlbedo, ALBEDO);
+  gl.uniform3fv(U.uSunCol, L.sc); gl.uniform3fv(U.uAmb, L.amb); gl.uniform3fv(U.uAlbedo, L.albedo);
   gl.uniform1f(U.uTime, reduceMotion ? 0 : now / 1000);
   gl.uniform1f(U.uSway, reduceMotion ? 0 : sc.sway);
   gl.uniform1f(U.uBlurBase, 0.0035); gl.uniform1f(U.uBlurK, L.blurK);
