@@ -9,12 +9,16 @@ Requisitos: macOS 13 (Ventura) o posterior, Xcode 15 o posterior.
 
 Cada push a un PR (y a `main`) compila la app en un runner macOS de GitHub Actions (`.github/workflows/mac.yml`).
 
-1. En GitHub: **Actions › mac › el último run** y bajá el artefacto **Screensun** (un `.zip`).
-2. Descomprimilo (queda `Screensun.zip` adentro: descomprimilo también) y mové `Screensun.app` a **Aplicaciones**.
+1. En GitHub: **Releases** (columna derecha del repo) › la última versión › bajá `Screensun.zip`.
+   Para un build de prueba de un PR: **Actions › mac › el run** › artefacto **Screensun** (viene un zip dentro de otro).
+2. Descomprimilo y mové `Screensun.app` a **Aplicaciones**.
 3. La app tiene firma ad-hoc, sin notarizar: la primera vez abrila con **clic derecho › Abrir** y confirmá.
    Si macOS igual la bloquea: *Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente*, o en la Terminal
    `xattr -dr com.apple.quarantine /Applications/Screensun.app`.
 4. Aparece un sol en la barra de menú. Desde ahí se elige escena y lugar, y se instala el salvapantallas.
+
+Para publicar una versión nueva: **Releases › Draft a new release**, creá un tag `vX.Y.Z` sobre `main` y publicalo.
+El workflow compila esa versión (con ese número) y adjunta `Screensun.zip` al release en unos 10 minutos.
 
 El workflow también arranca la app, verifica que el escritorio y la imagen de bloqueo muestren la escena y deja
 esas capturas en el artefacto **diagnostics**.
