@@ -153,13 +153,12 @@ jobs:
       - name: CPU and memory over 20 s
         run: |
           # The scene draws in WebKit's own processes, so count those too. A runner has no other WebKit page open.
-          cpu=0; mem=0; n=0
           for i in $(seq 1 10); do
-            read c m < <(ps -axo %cpu=,rss=,comm= | awk '/Screensun|WebKit/ {c+=$1; m+=$2} END {printf "%.1f %d", c, m}')
-            cpu=$(echo "$cpu + $c" | bc); mem=$(( mem > m ? mem : m )); n=$((n+1))
+            ps -axo %cpu=,rss=,comm= | awk '/Screensun|WebKit/ {c+=$1; m+=$2} END {printf "%.1f %d\n", c, m}' >> samples.txt
             sleep 2
           done
-          avg=$(echo "scale=1; $cpu / $n" | bc)
+          avg=$(awk '{c+=$1} END {printf "%.1f", c/NR}' samples.txt)
+          mem=$(awk '$2>m {m=$2} END {print m+0}' samples.txt)
           echo "| CPU / memory | ${avg}% CPU on average, ${mem} KB peak (app + WebKit) |" >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=CPU and memory (${{ matrix.runner }})::${avg}% CPU average, $((mem / 1024)) MB peak"
 
