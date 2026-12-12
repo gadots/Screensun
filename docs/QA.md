@@ -18,6 +18,9 @@ A release only gets the zip attached when all three pass.
 | Desktop and lock screen pictures | Screenshot and the written lock screen JPEG, average colours via `mac/ci/probe.swift` | No (warning) |
 | CPU and memory | App + WebKit processes sampled for 20 s | No (reported) |
 
+The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light
+(see #29). It still checks launch, the wallpaper window and screen saver loading on Intel.
+
 What the runners cannot cover: macOS 13 and 14 (GitHub retired those images), more than one display,
 display changes, sleep and wake, lock and unlock, battery, Spaces and full-screen apps, and the real
 screen saver host (`legacyScreenSaver`).
