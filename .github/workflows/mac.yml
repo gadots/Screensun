@@ -108,9 +108,9 @@ jobs:
       - name: Unpack
         run: |
           ditto -x -k Screensun.zip .
-          echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Check | Result |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
+          echo "| Check | Result |" >> results.md
+          echo "|---|---|" >> results.md
 
       - name: Launch and stay running
         run: |
@@ -119,19 +119,19 @@ jobs:
           if ! pgrep -x Screensun >/dev/null; then
             crash=$(ls -t ~/Library/Logs/DiagnosticReports/Screensun* 2>/dev/null | head -n 1)
             detail=$( [ -n "$crash" ] && head -c 3000 "$crash" | tr '\n' '|' )
-            echo "| Launch | ❌ quit within 25 s |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Launch | ❌ quit within 25 s |" >> results.md
             echo "::error title=App quit (${{ matrix.runner }})::Screensun is not running 25 s after launch. ${detail}"
             exit 1
           fi
-          echo "| Launch | ✅ running after 25 s |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Launch | ✅ running after 25 s |" >> results.md
 
       - name: Wallpaper window on every display
         run: |
           set -o pipefail
           if out=$(swift mac/ci/windows.swift 2>&1 | tr "|" "/"); then
-            echo "| Wallpaper window | ✅ ${out//$'\n'/<br>} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Wallpaper window | ✅ ${out//$'\n'/<br>} |" >> results.md
           else
-            echo "| Wallpaper window | ❌ ${out//$'\n'/<br>} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Wallpaper window | ❌ ${out//$'\n'/<br>} |" >> results.md
             echo "::error title=No wallpaper window (${{ matrix.runner }})::${out//$'\n'/ | }"
             exit 1
           fi
@@ -139,14 +139,14 @@ jobs:
       - name: Desktop and lock screen pictures
         run: |
           screencapture -x desktop.png || true
-          [ -f desktop.png ] && echo "| Desktop screenshot | $(swift mac/ci/probe.swift desktop.png | tr "|" "/") |" >> "$GITHUB_STEP_SUMMARY"
+          [ -f desktop.png ] && echo "| Desktop screenshot | $(swift mac/ci/probe.swift desktop.png | tr "|" "/") |" >> results.md
           dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
           pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
           if [ -n "$pic" ]; then
             cp "$pic" lockscreen.jpg
-            echo "| Lock screen picture | ✅ $(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/") |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Lock screen picture | ✅ $(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/") |" >> results.md
           else
-            echo "| Lock screen picture | ⚠️ none written |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Lock screen picture | ⚠️ none written |" >> results.md
             echo "::warning title=Lock screen picture (${{ matrix.runner }})::no picture written in $dir"
           fi
 
@@ -159,7 +159,7 @@ jobs:
           done
           avg=$(awk '{c+=$1} END {printf "%.1f", c/NR}' samples.txt)
           mem=$(awk '$2>m {m=$2} END {print m+0}' samples.txt)
-          echo "| CPU / memory | ${avg}% CPU on average, ${mem} KB peak (app + WebKit) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| CPU / memory | ${avg}% CPU on average, ${mem} KB peak (app + WebKit) |" >> results.md
           echo "::notice title=CPU and memory (${{ matrix.runner }})::${avg}% CPU average, $((mem / 1024)) MB peak"
 
       - name: App log
@@ -167,10 +167,10 @@ jobs:
           logs=$(log show --last 3m --style compact --predicate 'process == "Screensun" AND eventMessage BEGINSWITH "Screensun:"' 2>/dev/null | tail -n 15)
           [ -n "$logs" ] && echo "::notice title=App log (${{ matrix.runner }})::${logs//$'\n'/ | }"
           if echo "$logs" | grep -q "is missing from the bundle"; then
-            echo "| App log | ❌ web page missing from the bundle |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| App log | ❌ web page missing from the bundle |" >> results.md
             exit 1
           fi
-          echo "| App log | ✅ no missing-page error |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| App log | ✅ no missing-page error |" >> results.md
           pkill -x Screensun || true
 
       - name: Screen saver loads
@@ -179,12 +179,18 @@ jobs:
           set -o pipefail
           if out=$(./saverhost Screensun.app/Contents/Resources/Screensun.saver saver.png 2>&1 | tr "|" "/"); then
             probe=$( [ -f saver.png ] && swift mac/ci/probe.swift saver.png | tr "|" "/" )
-            echo "| Screen saver | ✅ ${out//$'\n'/<br>} ${probe} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Screen saver | ✅ ${out//$'\n'/<br>} ${probe} |" >> results.md
           else
-            echo "| Screen saver | ❌ ${out//$'\n'/<br>} |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| Screen saver | ❌ ${out//$'\n'/<br>} |" >> results.md
             echo "::error title=Screen saver (${{ matrix.runner }})::${out//$'\n'/ | }"
             exit 1
           fi
+
+      - name: Results
+        if: always()
+        run: |
+          cat results.md >> "$GITHUB_STEP_SUMMARY"
+          cat results.md
 
       - uses: actions/upload-artifact@v4
         if: always()
