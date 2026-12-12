@@ -65,6 +65,31 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
         if let minutes { call("setTime", minutes) } else { call("setTime", NSNull()) }
     }
 
+    /// One frame of the scene as JPEG data, drawn by the page itself (a WebGL canvas can come out
+    /// empty in a WKWebView snapshot). Falls back to a WebKit snapshot if the page cannot answer.
+    func captureJPEG(width: CGFloat, completion: @escaping (Data?) -> Void) {
+        guard isLoaded else { completion(nil); return }
+        evaluateJavaScript("window.screensun ? window.screensun.capture() : null") { [weak self] result, _ in
+            if let url = result as? String, let comma = url.firstIndex(of: ","),
+               let data = Data(base64Encoded: String(url[url.index(after: comma)...])), !data.isEmpty {
+                completion(data)
+                return
+            }
+            guard let self else { completion(nil); return }
+            let config = WKSnapshotConfiguration()
+            config.snapshotWidth = NSNumber(value: Double(width))
+            self.takeSnapshot(with: config) { image, error in
+                if let error { NSLog("Screensun: snapshot failed: \(error.localizedDescription)") }
+                completion(image.flatMap(Self.jpegData))
+            }
+        }
+    }
+
+    private static func jpegData(_ image: NSImage) -> Data? {
+        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+        return rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92])
+    }
+
     private func call(_ function: String, _ args: Any...) {
         guard let data = try? JSONSerialization.data(withJSONObject: args, options: [.fragmentsAllowed]),
               let json = String(data: data, encoding: .utf8) else { return }

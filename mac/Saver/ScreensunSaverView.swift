@@ -9,18 +9,37 @@ final class ScreensunSaverView: ScreenSaverView {
     private var bundle: Bundle { Bundle(for: ScreensunSaverView.self) }
     private lazy var defaults: ScreenSaverDefaults? = ScreenSaverDefaults(forModuleWithName: bundle.bundleIdentifier ?? "app.screensun.Saver")
     private var sheet: SaverOptionsSheet?
+    private var stopObserver: NSObjectProtocol?
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
-        animationTimeInterval = 1   // the page animates itself; this timer only keeps the host awake
-        wantsLayer = true
-        layer?.backgroundColor = NSColor.black.cgColor
-        buildScene()
+        setUp()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
+        setUp()
+    }
+
+    deinit {
+        if let stopObserver { DistributedNotificationCenter.default().removeObserver(stopObserver) }
+    }
+
+    private func setUp() {
+        animationTimeInterval = 1   // the page animates itself; this timer only keeps the host awake
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
         buildScene()
+        // Since macOS 14 the screen saver host does not always call stopAnimation() and keeps the
+        // view alive after the saver closes, so stop drawing when the system says the saver ends.
+        stopObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screensaver.willstop"), object: nil, queue: .main
+        ) { [weak self] _ in self?.sceneView?.setPaused(true) }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { sceneView?.setPaused(true) }
     }
 
     private func buildScene() {

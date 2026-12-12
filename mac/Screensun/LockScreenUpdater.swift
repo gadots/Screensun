@@ -38,21 +38,18 @@ final class LockScreenUpdater {
         let slot = generation % 2   // alternate file names: macOS caches a desktop picture by its URL
         wallpaper.snapshots { [weak self] shots in
             guard let self else { return }
-            for (screen, image) in shots {
-                self.apply(image, to: screen, slot: slot)
+            for (screen, jpeg) in shots {
+                self.apply(jpeg, to: screen, slot: slot)
             }
         }
     }
 
-    private func apply(_ image: NSImage, to screen: NSScreen, slot: Int) {
-        guard let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else { return }
+    private func apply(_ jpeg: Data, to screen: NSScreen, slot: Int) {
         let key = String(screen.displayID)
-        let url = folder.appendingPathComponent("wall-\(key)-\(slot).png")
-        let stale = folder.appendingPathComponent("wall-\(key)-\(1 - slot).png")
+        let url = folder.appendingPathComponent("wall-\(key)-\(slot).jpg")
+        let stale = folder.appendingPathComponent("wall-\(key)-\(1 - slot).jpg")
         do {
-            try png.write(to: url, options: .atomic)
+            try jpeg.write(to: url, options: .atomic)
             rememberOriginal(for: screen)
             try NSWorkspace.shared.setDesktopImageURL(url, for: screen, options: [
                 .imageScaling: NSNumber(value: NSImageScaling.scaleProportionallyUpOrDown.rawValue),

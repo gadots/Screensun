@@ -1,0 +1,99 @@
+name: mac
+
+on:
+  push:
+    paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
+  pull_request:
+    paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd mac && xcodegen generate
+
+      - name: Build (ad-hoc signed)
+        run: |
+          set -o pipefail
+          xcodebuild -project mac/Screensun.xcodeproj -scheme Screensun -configuration Release \
+            -derivedDataPath build -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD (SUCCEEDED|FAILED)' || true
+          if ! grep -q 'BUILD SUCCEEDED' build.log; then
+            # Every compiler error as an annotation, plus one annotation with the whole list.
+            grep -E ': error: ' build.log | sort -u | head -n 10 | while IFS= read -r line; do
+              file=$(echo "$line" | cut -d: -f1 | sed "s#^$GITHUB_WORKSPACE/##")
+              lnum=$(echo "$line" | cut -d: -f2)
+              msg=$(echo "$line" | sed -E 's/^[^:]*:[0-9]+:[0-9]+: error: //')
+              echo "::error file=$file,line=$lnum::$msg"
+            done
+            all=$(grep -E 'error:|failed|Failed' build.log | sed "s#$GITHUB_WORKSPACE/##g" | sort -u | head -n 80)
+            all=${all//'%'/'%25'}; all=${all//$'\n'/'%0A'}; all=${all//$'\r'/}
+            echo "::error title=Build failed::${all:-see build.log}"
+            exit 1
+          fi
+
+      - name: Check the bundle
+        run: |
+          app=build/Build/Products/Release/Screensun.app
+          for f in Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/MacOS/Screensun; do
+            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
+          done
+          codesign -dv --entitlements - "$app" 2>&1 | head -n 20
+
+      - name: Smoke test (launch, screenshot, lock screen picture)
+        run: |
+          app=build/Build/Products/Release/Screensun.app
+          open "$app"
+          sleep 25
+          if ! pgrep -x Screensun >/dev/null; then
+            crash=$(ls -t ~/Library/Logs/DiagnosticReports/Screensun* 2>/dev/null | head -n 1)
+            detail=$( [ -n "$crash" ] && head -c 3000 "$crash" | tr '\n' '|' )
+            echo "::error title=App quit::Screensun is not running 25 s after launch. ${detail}"
+            exit 1
+          fi
+          screencapture -x desktop.png || true
+          [ -f desktop.png ] && echo "::notice title=Desktop screenshot::$(swift mac/ci/probe.swift desktop.png)"
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
+          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
+          if [ -n "$pic" ]; then
+            echo "::notice title=Lock screen picture::$(swift mac/ci/probe.swift "$pic")"
+            cp "$pic" lockscreen.jpg
+          else
+            echo "::warning title=Lock screen picture::no picture written in $dir"
+          fi
+          logs=$(log show --last 2m --style compact --predicate 'eventMessage CONTAINS "Screensun:"' 2>/dev/null | tail -n 15 | tr '\n' '|')
+          [ -n "$logs" ] && echo "::notice title=App log::$logs"
+          pkill -x Screensun || true
+
+      - name: Package
+        run: |
+          ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Screensun
+          path: Screensun.zip
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostics
+          path: |
+            build.log
+            desktop.png
+            lockscreen.jpg
+          if-no-files-found: ignore
+          retention-days: 7

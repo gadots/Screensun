@@ -28,9 +28,6 @@ final class WallpaperWindow {
         window.contentView = sceneView
         window.setFrame(screen.frame, display: false)
     }
-
-    /// True when other windows cover this display completely (for example a full-screen app).
-    var isCovered: Bool { !window.occlusionState.contains(.visible) }
 }
 
 /// Keeps one wallpaper window per display and passes settings and power state to them.
@@ -49,11 +46,6 @@ final class WallpaperController {
         let center = NotificationCenter.default
         center.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.rebuild()
-        }
-        center.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: nil, queue: .main) { [weak self] note in
-            guard let self, let changed = note.object as? NSWindow,
-                  let window = self.windows.values.first(where: { $0.window === changed }) else { return }
-            self.updateRendering(of: window)
         }
     }
 
@@ -99,23 +91,21 @@ final class WallpaperController {
         }
     }
 
+    // No pause for covered windows here: WebKit already throttles a page whose window is hidden,
+    // and a desktop-level window can report itself as never visible, which would freeze the scene.
     private func updateRendering(of window: WallpaperWindow) {
-        window.sceneView.setPaused(!rendering || settings.isPaused || window.isCovered)
+        window.sceneView.setPaused(!rendering || settings.isPaused)
     }
 
-    /// A still of the scene on each display, for the lock screen.
-    func snapshots(_ completion: @escaping ([(NSScreen, NSImage)]) -> Void) {
-        let screens = NSScreen.screens
-        var results: [(NSScreen, NSImage)] = []
+    /// A still of the scene on each display (JPEG data), for the lock screen.
+    func snapshots(_ completion: @escaping ([(NSScreen, Data)]) -> Void) {
+        var results: [(NSScreen, Data)] = []
         let group = DispatchGroup()
-        for screen in screens {
+        for screen in NSScreen.screens {
             guard let window = windows[screen.displayID] else { continue }
             group.enter()
-            let config = WKSnapshotConfiguration()
-            config.snapshotWidth = NSNumber(value: Double(screen.frame.width))
-            window.sceneView.takeSnapshot(with: config) { image, error in
-                if let image { results.append((screen, image)) }
-                else if let error { NSLog("Screensun: snapshot failed: \(error.localizedDescription)") }
+            window.sceneView.captureJPEG(width: screen.frame.width) { data in
+                if let data { results.append((screen, data)) }
                 group.leave()
             }
         }

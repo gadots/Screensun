@@ -997,6 +997,9 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (paused || document.hidden || now - lastFrame < 1000 / targetFps - 2) return;
   lastFrame = now;
+  render(now);
+}
+function render(now) {
   const nowMs = Date.now();
   const d = computeDay(nowMs);
   let mins;
@@ -1071,6 +1074,8 @@ window.screensun = {
   setFps(f) { targetFps = Math.min(60, Math.max(1, +f || 30)); },
   setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
   scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
+  // Draws one frame right now (even while paused) and returns it as a JPEG data URL, for the lock screen.
+  capture() { if (!gl) return null; render(performance.now()); return canvas.toDataURL("image/jpeg", 0.92); },
 };
 
 syncPlaceUI();

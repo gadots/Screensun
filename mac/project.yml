@@ -21,6 +21,7 @@ targets:
   Screensun:
     type: application
     platform: macOS
+    scheme: {}
     sources:
       - path: Screensun
       - path: Shared
