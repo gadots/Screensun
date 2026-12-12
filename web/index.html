@@ -735,7 +735,9 @@ function ramp(stops, x) {
   return stops[stops.length - 1][1];
 }
 // sun colour by altitude (degrees)
-const SUN_COL = [[0.6, [1.0, 0.15, 0.02]], [3, [1.0, 0.22, 0.03]], [6, [1.0, 0.36, 0.08]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.78, 0.52]], [25, [1.0, 0.86, 0.72]], [50, [1.0, 0.93, 0.84]]];
+const SUN_COL = [[0.6, [1.0, 0.15, 0.02]], [3, [1.0, 0.22, 0.03]], [6, [1.0, 0.36, 0.08]], [10, [1.0, 0.62, 0.24]], [17, [1.0, 0.78, 0.52]], [25, [1.0, 0.8, 0.57]], [50, [1.0, 0.83, 0.62]]];
+// Dappled light through leaves reads whiter at midday.
+const SUN_COL_COOL = SUN_COL.slice(0, 5).concat([[25, [1.0, 0.86, 0.72]], [50, [1.0, 0.93, 0.84]]]);
 // room light by altitude: brown night, red dawn, terracotta day
 // dusk and night are a dark plum brown; the deep reds come from the sun patch itself
 const AMB = [[-18, [0.085, 0.07, 0.1]], [-8, [0.1, 0.08, 0.11]], [-3, [0.13, 0.1, 0.12]], [0.5, [0.17, 0.12, 0.13]], [2, [0.22, 0.11, 0.06]], [5, [0.33, 0.19, 0.12]], [9, [0.45, 0.3, 0.22]], [14, [0.53, 0.37, 0.28]], [30, [0.57, 0.43, 0.35]]];
@@ -763,7 +765,7 @@ function lightFor(pos, lat, scene) {
 
   // the sun drops behind the horizon line of nearby buildings a few minutes before it sets
   const sunStrength = smooth(0.6, 5, pos.alt) * facing;
-  let sc = ramp(SUN_COL, pos.alt).map(v => v * sunStrength * 1.6);
+  let sc = ramp(scene.cool ? SUN_COL_COOL : SUN_COL, pos.alt).map(v => v * sunStrength * 1.6);
   const nightStrength = smooth(-10, -16, pos.alt) * 0.12;
   const nightCol = scene.cool ? NIGHT_COL_COOL : NIGHT_COL;
   sc = sc.map((v, i) => v + nightCol[i] * nightStrength * (scene.cool ? 0.9 : 1));

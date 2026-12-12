@@ -2,6 +2,7 @@ name: mac
 
 on:
   push:
+    branches: [main]
     paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
   pull_request:
     paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
@@ -73,7 +74,7 @@ jobs:
           else
             echo "::warning title=Lock screen picture::no picture written in $dir"
           fi
-          logs=$(log show --last 2m --style compact --predicate 'eventMessage CONTAINS "Screensun:"' 2>/dev/null | tail -n 15 | tr '\n' '|')
+          logs=$(log show --last 2m --style compact --predicate 'process == "Screensun" AND eventMessage BEGINSWITH "Screensun:"' 2>/dev/null | tail -n 15 | tr '\n' '|')
           [ -n "$logs" ] && echo "::notice title=App log::$logs"
           pkill -x Screensun || true
 
