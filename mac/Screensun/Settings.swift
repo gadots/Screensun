@@ -1,0 +1,89 @@
+import Foundation
+
+/// User choices, stored in UserDefaults. Posts `Settings.didChange` after every change.
+final class Settings {
+    static let shared = Settings()
+    static let didChange = Notification.Name("ScreensunSettingsDidChange")
+
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        defaults.register(defaults: [
+            Key.scene: Catalog.defaultSceneID,
+            Key.automaticLocation: true,
+            Key.paused: false,
+            Key.lockScreen: true,
+        ])
+    }
+
+    private enum Key {
+        static let scene = "scene"
+        static let automaticLocation = "automaticLocation"
+        static let manualPlace = "manualPlace"
+        static let lastKnownPlace = "lastKnownPlace"
+        static let paused = "paused"
+        static let lockScreen = "lockScreen"
+        static let originalWallpapers = "originalWallpapers"
+    }
+
+    var sceneID: String {
+        get { defaults.string(forKey: Key.scene) ?? Catalog.defaultSceneID }
+        set { defaults.set(newValue, forKey: Key.scene); changed() }
+    }
+
+    /// Follow the Mac's location instead of a city chosen by hand.
+    var usesAutomaticLocation: Bool {
+        get { defaults.bool(forKey: Key.automaticLocation) }
+        set { defaults.set(newValue, forKey: Key.automaticLocation); changed() }
+    }
+
+    var manualPlace: Place? {
+        get { decode(Place.self, Key.manualPlace) }
+        set { encode(newValue, Key.manualPlace); changed() }
+    }
+
+    /// The last location reported by Core Location.
+    var lastKnownPlace: Place? {
+        get { decode(Place.self, Key.lastKnownPlace) }
+        set { encode(newValue, Key.lastKnownPlace); changed() }
+    }
+
+    var isPaused: Bool {
+        get { defaults.bool(forKey: Key.paused) }
+        set { defaults.set(newValue, forKey: Key.paused); changed() }
+    }
+
+    /// Keep a still of the scene as the system wallpaper, which macOS also shows on the lock screen.
+    var updatesLockScreen: Bool {
+        get { defaults.bool(forKey: Key.lockScreen) }
+        set { defaults.set(newValue, forKey: Key.lockScreen); changed() }
+    }
+
+    /// The wallpaper each display had before Screensun replaced it, keyed by display id.
+    var originalWallpapers: [String: String] {
+        get { defaults.dictionary(forKey: Key.originalWallpapers) as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: Key.originalWallpapers) }
+    }
+
+    /// The place the light should follow. Nil lets the page pick one from the time zone.
+    var effectivePlace: Place? {
+        usesAutomaticLocation ? (lastKnownPlace ?? manualPlace) : manualPlace
+    }
+
+    private func changed() {
+        NotificationCenter.default.post(name: Settings.didChange, object: self)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
+    }
+
+    private func encode<T: Encodable>(_ value: T?, _ key: String) {
+        if let value, let data = try? JSONEncoder().encode(value) {
+            defaults.set(data, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
+    }
+}

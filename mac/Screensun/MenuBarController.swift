@@ -1,0 +1,155 @@
+import AppKit
+import ServiceManagement
+
+/// The sun icon in the menu bar and its menu.
+final class MenuBarController: NSObject, NSMenuDelegate {
+    struct Actions {
+        var updateLockScreenNow: () -> Void
+        var restoreWallpapers: () -> Void
+    }
+
+    private let settings: Settings
+    private let actions: Actions
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let menu = NSMenu()
+
+    init(settings: Settings, actions: Actions) {
+        self.settings = settings
+        self.actions = actions
+        super.init()
+        if let button = statusItem.button {
+            button.image = NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Screensun")
+            button.image?.isTemplate = true
+        }
+        menu.delegate = self
+        menu.autoenablesItems = false
+        statusItem.menu = menu
+    }
+
+    // Rebuild every time it opens so it always shows the current state.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        let title = NSMenuItem(title: "Screensun", action: nil, keyEquivalent: "")
+        title.isEnabled = false
+        menu.addItem(title)
+        menu.addItem(.separator())
+
+        // Scenes
+        let sceneMenu = NSMenu()
+        for scene in Catalog.scenes {
+            let item = item(scene.name, #selector(chooseScene(_:)))
+            item.representedObject = scene.id
+            item.state = scene.id == settings.sceneID ? .on : .off
+            sceneMenu.addItem(item)
+        }
+        let sceneItem = NSMenuItem(title: "Escena: \(Catalog.scene(id: settings.sceneID).name)", action: nil, keyEquivalent: "")
+        sceneItem.submenu = sceneMenu
+        menu.addItem(sceneItem)
+
+        // Place
+        let placeMenu = NSMenu()
+        let autoTitle: String
+        if let known = settings.lastKnownPlace { autoTitle = "Automática (\(known.name))" } else { autoTitle = "Automática" }
+        let auto = item(autoTitle, #selector(chooseAutomaticPlace))
+        auto.state = settings.usesAutomaticLocation ? .on : .off
+        placeMenu.addItem(auto)
+        placeMenu.addItem(.separator())
+        for (index, place) in Catalog.places.enumerated() {
+            let item = item(place.name, #selector(choosePlace(_:)))
+            item.tag = index
+            item.state = !settings.usesAutomaticLocation && settings.manualPlace == place ? .on : .off
+            placeMenu.addItem(item)
+        }
+        let placeName = settings.effectivePlace?.name ?? "según la zona horaria"
+        let placeItem = NSMenuItem(title: "Lugar: \(placeName)", action: nil, keyEquivalent: "")
+        placeItem.submenu = placeMenu
+        menu.addItem(placeItem)
+
+        menu.addItem(.separator())
+
+        let pause = item("Pausar la animación", #selector(togglePause))
+        pause.state = settings.isPaused ? .on : .off
+        menu.addItem(pause)
+
+        let lock = item("Usar en la pantalla de bloqueo", #selector(toggleLockScreen))
+        lock.state = settings.updatesLockScreen ? .on : .off
+        menu.addItem(lock)
+
+        let login = item("Abrir al iniciar sesión", #selector(toggleLaunchAtLogin))
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
+        menu.addItem(item("Instalar salvapantallas…", #selector(installScreenSaver)))
+
+        menu.addItem(.separator())
+        menu.addItem(item("Salir de Screensun", #selector(quit), key: "q"))
+    }
+
+    private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
+    }
+
+    // MARK: Actions
+
+    @objc private func chooseScene(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        settings.sceneID = id
+        // Let the new scene draw before saving it for the lock screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: actions.updateLockScreenNow)
+    }
+
+    @objc private func chooseAutomaticPlace() {
+        settings.usesAutomaticLocation = true
+    }
+
+    @objc private func choosePlace(_ sender: NSMenuItem) {
+        guard Catalog.places.indices.contains(sender.tag) else { return }
+        settings.manualPlace = Catalog.places[sender.tag]
+        settings.usesAutomaticLocation = false
+    }
+
+    @objc private func togglePause() {
+        settings.isPaused.toggle()
+    }
+
+    @objc private func toggleLockScreen() {
+        settings.updatesLockScreen.toggle()
+        if settings.updatesLockScreen { actions.updateLockScreenNow() } else { actions.restoreWallpapers() }
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            showAlert("No se pudo cambiar el inicio automático", error.localizedDescription)
+        }
+    }
+
+    @objc private func installScreenSaver() {
+        // Opening the bundled .saver makes System Settings offer to install it.
+        guard let saver = Bundle.main.url(forResource: "Screensun", withExtension: "saver") else {
+            showAlert("No se encontró el salvapantallas", "Volvé a descargar Screensun.")
+            return
+        }
+        NSWorkspace.shared.open(saver)
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
+    }
+
+    private func showAlert(_ title: String, _ message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+}
