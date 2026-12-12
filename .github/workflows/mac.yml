@@ -6,7 +6,12 @@ on:
     paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
   pull_request:
     paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
+
+permissions:
+  contents: write   # to attach the app to a release
 
 concurrency:
   group: mac-${{ github.ref }}
@@ -25,10 +30,14 @@ jobs:
           cd mac && xcodegen generate
 
       - name: Build (ad-hoc signed)
+        env:
+          VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
         run: |
+          VERSION=${VERSION#v}
           set -o pipefail
           xcodebuild -project mac/Screensun.xcodeproj -scheme Screensun -configuration Release \
             -derivedDataPath build -destination 'platform=macOS' \
+            ${VERSION:+MARKETING_VERSION=$VERSION} \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD (SUCCEEDED|FAILED)' || true
           if ! grep -q 'BUILD SUCCEEDED' build.log; then
@@ -81,6 +90,12 @@ jobs:
       - name: Package
         run: |
           ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"
 
       - uses: actions/upload-artifact@v4
         with:
