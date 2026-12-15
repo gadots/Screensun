@@ -1,4 +1,5 @@
-// Counts Screensun's welcome windows (normal level, 600x460, see WelcomeWindowController.size).
+// Counts Screensun's welcome windows: normal level, 600 wide, 460 tall plus the title bar
+// (see WelcomeWindowController.size).
 // Prints the count. Usage: swift welcome.swift
 import AppKit
 import CoreGraphics
@@ -9,6 +10,6 @@ let count = info.filter { w in
           (w[kCGWindowLayer as String] as? Int) == 0,
           let d = w[kCGWindowBounds as String] as? NSDictionary,
           let r = CGRect(dictionaryRepresentation: d) else { return false }
-    return Int(r.width) == 600 && Int(r.height) == 460
+    return Int(r.width) == 600 && (460...520).contains(Int(r.height))
 }.count
 print(count)
