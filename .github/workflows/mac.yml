@@ -38,6 +38,7 @@ jobs:
           xcodebuild -project mac/Screensun.xcodeproj -scheme Screensun -configuration Release \
             -derivedDataPath build -destination 'platform=macOS' \
             ${VERSION:+MARKETING_VERSION=$VERSION} \
+            ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD (SUCCEEDED|FAILED)' || true
           if ! grep -q 'BUILD SUCCEEDED' build.log; then
@@ -61,41 +62,16 @@ jobs:
             [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
           done
           codesign -dv --entitlements - "$app" 2>&1 | head -n 20
-
-      - name: Smoke test (launch, screenshot, lock screen picture)
-        run: |
-          app=build/Build/Products/Release/Screensun.app
-          open "$app"
-          sleep 25
-          if ! pgrep -x Screensun >/dev/null; then
-            crash=$(ls -t ~/Library/Logs/DiagnosticReports/Screensun* 2>/dev/null | head -n 1)
-            detail=$( [ -n "$crash" ] && head -c 3000 "$crash" | tr '\n' '|' )
-            echo "::error title=App quit::Screensun is not running 25 s after launch. ${detail}"
-            exit 1
-          fi
-          screencapture -x desktop.png || true
-          [ -f desktop.png ] && echo "::notice title=Desktop screenshot::$(swift mac/ci/probe.swift desktop.png)"
-          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
-          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
-          if [ -n "$pic" ]; then
-            echo "::notice title=Lock screen picture::$(swift mac/ci/probe.swift "$pic")"
-            cp "$pic" lockscreen.jpg
-          else
-            echo "::warning title=Lock screen picture::no picture written in $dir"
-          fi
-          logs=$(log show --last 2m --style compact --predicate 'process == "Screensun" AND eventMessage BEGINSWITH "Screensun:"' 2>/dev/null | tail -n 15 | tr '\n' '|')
-          [ -n "$logs" ] && echo "::notice title=App log::$logs"
-          pkill -x Screensun || true
+          # Universal, so the same zip runs on Apple silicon and Intel Macs.
+          for bin in "$app/Contents/MacOS/Screensun" "$app/Contents/Resources/Screensun.saver/Contents/MacOS/Screensun"; do
+            archs=$(lipo -archs "$bin")
+            echo "$bin: $archs"
+            case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "::error title=Not universal::$bin has only $archs"; exit 1 ;; esac
+          done
 
       - name: Package
         run: |
           ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
-
-      - name: Attach to the release
-        if: github.event_name == 'release'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -109,7 +85,134 @@ jobs:
           name: diagnostics
           path: |
             build.log
-            desktop.png
-            lockscreen.jpg
           if-no-files-found: ignore
           retention-days: 7
+
+  # The same zip on several real Macs: Apple silicon on macOS 15 and 26, and an Intel Mac.
+  # GitHub has no macOS 13 or 14 runners any more; those stay in the manual checklist (docs/QA.md).
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Screensun
+
+      - name: Unpack
+        run: |
+          ditto -x -k Screensun.zip .
+          echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
+          echo "| Check | Result |" >> results.md
+          echo "|---|---|" >> results.md
+
+      - name: Launch and stay running
+        run: |
+          open Screensun.app
+          sleep 25
+          if ! pgrep -x Screensun >/dev/null; then
+            crash=$(ls -t ~/Library/Logs/DiagnosticReports/Screensun* 2>/dev/null | head -n 1)
+            detail=$( [ -n "$crash" ] && head -c 3000 "$crash" | tr '\n' '|' )
+            echo "| Launch | ❌ quit within 25 s |" >> results.md
+            echo "::error title=App quit (${{ matrix.runner }})::Screensun is not running 25 s after launch. ${detail}"
+            exit 1
+          fi
+          echo "| Launch | ✅ running after 25 s |" >> results.md
+
+      - name: Wallpaper window on every display
+        run: |
+          set -o pipefail
+          if out=$(swift mac/ci/windows.swift 2>&1 | tr "|" "/"); then
+            echo "| Wallpaper window | ✅ ${out//$'\n'/<br>} |" >> results.md
+          else
+            echo "| Wallpaper window | ❌ ${out//$'\n'/<br>} |" >> results.md
+            echo "::error title=No wallpaper window (${{ matrix.runner }})::${out//$'\n'/ | }"
+            exit 1
+          fi
+
+      - name: Desktop and lock screen pictures
+        run: |
+          screencapture -x desktop.png || true
+          [ -f desktop.png ] && echo "| Desktop screenshot | $(swift mac/ci/probe.swift desktop.png | tr "|" "/") |" >> results.md
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
+          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
+          if [ -n "$pic" ]; then
+            cp "$pic" lockscreen.jpg
+            echo "| Lock screen picture | ✅ $(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/") |" >> results.md
+          else
+            echo "| Lock screen picture | ⚠️ none written |" >> results.md
+            echo "::warning title=Lock screen picture (${{ matrix.runner }})::no picture written in $dir"
+          fi
+
+      - name: CPU and memory over 20 s
+        run: |
+          # The scene draws in WebKit's own processes, so count those too. A runner has no other WebKit page open.
+          for i in $(seq 1 10); do
+            ps -axo %cpu=,rss=,comm= | awk '/Screensun|WebKit/ {c+=$1; m+=$2} END {printf "%.1f %d\n", c, m}' >> samples.txt
+            sleep 2
+          done
+          avg=$(awk '{c+=$1} END {printf "%.1f", c/NR}' samples.txt)
+          mem=$(awk '$2>m {m=$2} END {print m+0}' samples.txt)
+          echo "| CPU / memory | ${avg}% CPU on average, ${mem} KB peak (app + WebKit) |" >> results.md
+          echo "::notice title=CPU and memory (${{ matrix.runner }})::${avg}% CPU average, $((mem / 1024)) MB peak"
+
+      - name: App log
+        run: |
+          logs=$(log show --last 3m --style compact --predicate 'process == "Screensun" AND eventMessage BEGINSWITH "Screensun:"' 2>/dev/null | tail -n 15)
+          [ -n "$logs" ] && echo "::notice title=App log (${{ matrix.runner }})::${logs//$'\n'/ | }"
+          if echo "$logs" | grep -q "is missing from the bundle"; then
+            echo "| App log | ❌ web page missing from the bundle |" >> results.md
+            exit 1
+          fi
+          echo "| App log | ✅ no missing-page error |" >> results.md
+          pkill -x Screensun || true
+
+      - name: Screen saver loads
+        run: |
+          swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
+          set -o pipefail
+          if out=$(./saverhost Screensun.app/Contents/Resources/Screensun.saver saver.png 2>&1 | tr "|" "/"); then
+            probe=$( [ -f saver.png ] && swift mac/ci/probe.swift saver.png | tr "|" "/" )
+            echo "| Screen saver | ✅ ${out//$'\n'/<br>} ${probe} |" >> results.md
+          else
+            echo "| Screen saver | ❌ ${out//$'\n'/<br>} |" >> results.md
+            echo "::error title=Screen saver (${{ matrix.runner }})::${out//$'\n'/ | }"
+            exit 1
+          fi
+
+      - name: Results
+        if: always()
+        run: |
+          cat results.md >> "$GITHUB_STEP_SUMMARY"
+          cat results.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-${{ matrix.runner }}
+          path: |
+            desktop.png
+            lockscreen.jpg
+            saver.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # A release only gets the zip once it passed on every Mac above.
+  attach:
+    if: github.event_name == 'release'
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Screensun
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"

@@ -20,8 +20,11 @@ Cada push a un PR (y a `main`) compila la app en un runner macOS de GitHub Actio
 Para publicar una versión nueva: **Releases › Draft a new release**, creá un tag `vX.Y.Z` sobre `main` y publicalo.
 El workflow compila esa versión (con ese número) y adjunta `Screensun.zip` al release en unos 10 minutos.
 
-El workflow también arranca la app, verifica que el escritorio y la imagen de bloqueo muestren la escena y deja
-esas capturas en el artefacto **diagnostics**.
+El workflow también prueba la app en tres Macs de GitHub (Apple silicon con macOS 15 y 26, e Intel con macOS 15):
+que arranque y siga abierta, que haya una ventana de fondo en cada pantalla, que se escriba la imagen de bloqueo,
+que cargue el salvapantallas y cuánta CPU y memoria usa. El resultado queda en el resumen del run y las capturas
+en los artefactos **qa-…**. Un release solo recibe el zip si pasó en las tres. Lo que necesita una Mac real está en
+[`docs/QA.md`](../docs/QA.md).
 
 ## Compilar en tu Mac
 

@@ -1,0 +1,50 @@
+# Screensun QA
+
+Two parts: what CI checks on every change, and what still needs a person on a real Mac before a release.
+
+## Automated (every PR, push to `main` and release)
+
+The `smoke` job in `.github/workflows/mac.yml` runs the same universal `Screensun.zip` on GitHub's Macs
+(real Apple hardware): `macos-15` and `macos-26` on Apple silicon, `macos-15-intel` on Intel.
+Each run lists its results in the run summary and uploads screenshots as `qa-<runner>` artifacts.
+A release only gets the zip attached when all three pass.
+
+| Check | How | Fails the run |
+|---|---|---|
+| Launch | App still running 25 s after `open` (crash report attached if not) | Yes |
+| Wallpaper window | `mac/ci/windows.swift`: one window per display, desktop level, display-sized | Yes |
+| Web scene in bundle | App log has no "web/index.html is missing" | Yes |
+| Screen saver | `mac/ci/saverhost.swift` loads `Screensun.saver` like the system host, shows it and captures it | Yes |
+| Desktop and lock screen pictures | Screenshot and the written lock screen JPEG, average colours via `mac/ci/probe.swift` | No (warning) |
+| CPU and memory | App + WebKit processes sampled for 20 s | No (reported) |
+
+The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light
+(see #29). It still checks launch, the wallpaper window and screen saver loading on Intel.
+
+What the runners cannot cover: macOS 13 and 14 (GitHub retired those images), more than one display,
+display changes, sleep and wake, lock and unlock, battery, Spaces and full-screen apps, and the real
+screen saver host (`legacyScreenSaver`).
+
+## Manual, on a real Mac (before each release)
+
+Copy this table into the release's QA issue and fill in one column per Mac. File an issue for every ✗ and link it.
+
+| Check | macOS 13 | macOS 14 | macOS 15 | macOS 26 |
+|---|---|---|---|---|
+| Install from the release zip, first open, Gatekeeper prompt | | | | |
+| Wallpaper animates on the built-in display | | | | |
+| Two displays: both animate; unplug and replug one | | | | |
+| Change resolution and scaling | | | | |
+| Several Spaces, a full-screen app, Mission Control, Stage Manager | | | | |
+| Desktop icons and widgets stay on top of the scene | | | | |
+| Sleep and wake; the scene comes back | | | | |
+| Lock and unlock; lock screen picture matches the scene | | | | |
+| Fast user switching | | | | |
+| Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
+| Every menu item; Launch at Login after a restart | | | | |
+| Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
+| Location: allow, deny, and change in System Settings | | | | |
+| Quit: the previous desktop picture is restored | | | | |
+| 24 h soak: memory and energy in Activity Monitor | | | | |
+
+Apple silicon is the main target. Test an Intel Mac too if one is available.
