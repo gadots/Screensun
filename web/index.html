@@ -1072,7 +1072,8 @@ window.screensun = {
     state.place = { id: "embed", name: name || "", lat: +lat, lon: +lon, tz: tz || viewerTz };
     day = null; thumbKey = ""; lastUiMin = -1;
   },
-  setPaused(p) { paused = !!p; },
+  // After a pause the light jumps straight to the current time instead of gliding there from a stale frame.
+  setPaused(p) { if (paused && !p) { camX = camY = null; lastUiMin = -1; } paused = !!p; },
   setFps(f) { targetFps = Math.min(60, Math.max(1, +f || 30)); },
   setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
   scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
