@@ -12,7 +12,8 @@ final class Settings {
             Key.scene: Catalog.defaultSceneID,
             Key.automaticLocation: true,
             Key.paused: false,
-            Key.lockScreen: true,
+            // Off until the user opts in: it replaces their desktop picture (#5).
+            Key.lockScreen: false,
         ])
     }
 

@@ -15,7 +15,8 @@ A release only gets the zip attached when all three pass.
 | Wallpaper window | `mac/ci/windows.swift`: one window per display, desktop level, display-sized | Yes |
 | Web scene in bundle | App log has no "web/index.html is missing" | Yes |
 | Screen saver | `mac/ci/saverhost.swift` loads `Screensun.saver` like the system host, shows it and captures it | Yes |
-| Desktop and lock screen pictures | Screenshot and the written lock screen JPEG, average colours via `mac/ci/probe.swift` | No (warning) |
+| Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
+| Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s | No (reported) |
 
 The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light
@@ -38,13 +39,16 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Several Spaces, a full-screen app, Mission Control, Stage Manager | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
 | Sleep and wake; the scene comes back | | | | |
+| Turn on "Usar en la pantalla de bloqueo…": the alert explains it; Cancel changes nothing | | | | |
+| With a dynamic or Aerial wallpaper: the alert warns; turning the option off brings it back or the warning was right | | | | |
+| Several Spaces with different pictures: turn the option on, lock, then off and quit; note which picture each Space ends with | | | | |
 | Lock and unlock; lock screen picture matches the scene | | | | |
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |
 | Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
 | Location: allow, deny, and change in System Settings | | | | |
-| Quit: the previous desktop picture is restored | | | | |
+| Quit (menu and Force Quit + reopen): the previous desktop picture is restored on every display | | | | |
 | 24 h soak: memory and energy in Activity Monitor | | | | |
 
 Apple silicon is the main target. Test an Intel Mac too if one is available.
