@@ -17,6 +17,9 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyReduced
     }
 
+    /// macOS has not asked the user about location yet.
+    var needsPermission: Bool { manager.authorizationStatus == .notDetermined }
+
     func start() {
         guard !isRunning else { return }
         isRunning = true
@@ -40,6 +43,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         guard isRunning else { return }
         switch status {
         case .notDetermined:
+            NSLog("Screensun: asking for location permission")
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
             onDenied?()

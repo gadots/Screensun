@@ -7,6 +7,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var updateLockScreenNow: () -> Void
         var restoreWallpapers: () -> Void
         var picturesMayNotRestore: () -> Bool
+        var showWelcome: () -> Void
     }
 
     private let settings: Settings
@@ -83,6 +84,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(login)
 
         menu.addItem(item("Instalar salvapantallas…", #selector(installScreenSaver)))
+        menu.addItem(item("Bienvenida…", #selector(showWelcome)))
 
         menu.addItem(.separator())
         menu.addItem(item("Salir de Screensun", #selector(quit), key: "q"))
@@ -159,7 +161,27 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         }
     }
 
-    @objc private func installScreenSaver() {
+    @objc private func showWelcome() {
+        actions.showWelcome()
+    }
+
+    /// Turn the lock screen option on after the user agreed (in the welcome window).
+    func enableLockScreen() {
+        settings.updatesLockScreen = true
+        actions.updateLockScreenNow()
+    }
+
+    /// Briefly highlight the sun in the menu bar so the user can find it.
+    func highlightIcon() {
+        guard let button = statusItem.button else { return }
+        for i in 0..<6 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35 * Double(i)) {
+                button.highlight(i % 2 == 0)
+            }
+        }
+    }
+
+    @objc func installScreenSaver() {
         // Opening the bundled .saver makes System Settings offer to install it.
         guard let saver = Bundle.main.url(forResource: "Screensun", withExtension: "saver") else {
             showAlert("No se encontró el salvapantallas", "Volvé a descargar Screensun.")

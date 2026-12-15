@@ -14,6 +14,7 @@ final class Settings {
             Key.paused: false,
             // Off until the user opts in: it replaces their desktop picture (#5).
             Key.lockScreen: false,
+            Key.hasSeenWelcome: false,
         ])
     }
 
@@ -25,6 +26,7 @@ final class Settings {
         static let paused = "paused"
         static let lockScreen = "lockScreen"
         static let originalWallpapers = "originalWallpapers"
+        static let hasSeenWelcome = "hasSeenWelcome"
     }
 
     var sceneID: String {
@@ -64,6 +66,12 @@ final class Settings {
     var originalWallpapers: [String: String] {
         get { defaults.dictionary(forKey: Key.originalWallpapers) as? [String: String] ?? [:] }
         set { defaults.set(newValue, forKey: Key.originalWallpapers) }
+    }
+
+    /// The welcome window was shown and closed once (#7).
+    var hasSeenWelcome: Bool {
+        get { defaults.bool(forKey: Key.hasSeenWelcome) }
+        set { defaults.set(newValue, forKey: Key.hasSeenWelcome) }
     }
 
     /// The place the light should follow. Nil lets the page pick one from the time zone.
