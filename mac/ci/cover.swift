@@ -17,6 +17,9 @@ window.isOpaque = true
 window.backgroundColor = .darkGray
 window.setFrame(frame, display: true)
 window.orderFrontRegardless()
-print("covering \(mode): \(Int(frame.width))x\(Int(frame.height)) for \(Int(seconds)) s")
+// Say so once the window is really up (the run loop has drawn it), unbuffered, so the caller can time its checks.
+DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+    FileHandle.standardOutput.write("covering \(mode): \(Int(frame.width))x\(Int(frame.height)) for \(Int(seconds)) s\n".data(using: .utf8)!)
+}
 DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { exit(0) }
 app.run()

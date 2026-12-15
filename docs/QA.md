@@ -19,8 +19,8 @@ A release only gets the zip attached when all three pass.
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
 | Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
 | Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
-| Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app log says "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) logs "desktop mostly hidden" (#11) | Yes |
-| Hot Mac | Relaunch with `--args -debugThermalState serious`: the app logs drawing at 8 fps | Yes |
+| Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
+| Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
 The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light

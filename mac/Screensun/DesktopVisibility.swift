@@ -80,7 +80,7 @@ final class DesktopVisibilityMonitor {
 
         guard next != visibility else { return }
         for (id, state) in next where visibility[id] != state {
-            NSLog("Screensun: display %u desktop %@", id, state.rawValue)
+            StatusLog.note("display \(id) desktop \(state.rawValue)")
         }
         visibility = next
         onChange?(next)

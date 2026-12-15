@@ -64,7 +64,7 @@ final class PowerMonitor {
         if force || next != state {
             state = next
             let reason = hot ? "hot" : (lowPower ? "low power mode" : (isOnBattery ? "battery" : "power adapter"))
-            NSLog("Screensun: %@ at %d fps (%@)", next.shouldRender ? "drawing" : "not drawing", fps, reason)
+            StatusLog.note("\(next.shouldRender ? "drawing" : "not drawing") at \(fps) fps (\(reason))")
             onChange?(next)
         }
     }
