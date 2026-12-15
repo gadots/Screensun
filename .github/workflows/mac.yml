@@ -138,6 +138,22 @@ jobs:
             exit 1
           fi
 
+      - name: Welcome on first launch
+        run: |
+          # #7: a fresh install shows the welcome, and macOS must not ask for location before it.
+          n=$(swift mac/ci/welcome.swift)
+          screencapture -x welcome.png || true
+          logs=$(log show --last 2m --style compact --predicate 'process == "Screensun" AND eventMessage BEGINSWITH "Screensun:"' 2>/dev/null)
+          fail=0
+          if [ "$n" -ge 1 ]; then echo "| Welcome window on first launch | ✅ shown |" >> results.md
+          else echo "| Welcome window on first launch | ❌ not found |" >> results.md; fail=1; fi
+          if echo "$logs" | grep -q "asking for location permission"; then
+            echo "| No location prompt before the welcome | ❌ asked at launch |" >> results.md; fail=1
+          else
+            echo "| No location prompt before the welcome | ✅ |" >> results.md
+          fi
+          [ $fail -eq 0 ] || { echo "::error title=Welcome (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Desktop picture untouched on first launch
         run: |
           # The lock screen option is off until the user opts in (#5), so a fresh launch must not
@@ -216,6 +232,16 @@ jobs:
           pkill -TERM -x Screensun || true; wait_quit || true
           if [ $fail -ne 0 ]; then echo "::error title=Lock screen option (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: Welcome only on first launch
+        run: |
+          # Once the welcome was closed (hasSeenWelcome), a launch shows no window.
+          open Screensun.app --args -hasSeenWelcome YES
+          sleep 12
+          n=$(swift mac/ci/welcome.swift)
+          pkill -TERM -x Screensun || true
+          if [ "$n" -eq 0 ]; then echo "| No welcome after it was seen | ✅ |" >> results.md
+          else echo "| No welcome after it was seen | ❌ shown again |" >> results.md; exit 1; fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -242,6 +268,7 @@ jobs:
           path: |
             desktop.png
             lockscreen.jpg
+            welcome.png
             saver.png
           if-no-files-found: ignore
           retention-days: 7

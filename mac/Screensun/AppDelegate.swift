@@ -8,6 +8,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let power = PowerMonitor()
     private var menuBar: MenuBarController?
     private var termSource: DispatchSourceSignal?
+    private var welcome: WelcomeWindowController?
+
+    private var locationExplained = false
+
+    /// macOS asks for location only after the welcome explained why (#7), or if the user was asked before.
+    private var mayStartLocation: Bool { settings.hasSeenWelcome || locationExplained || !location.needsPermission }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         wallpaper.start()
@@ -15,7 +21,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBar = MenuBarController(settings: settings, actions: .init(
             updateLockScreenNow: { [weak self] in self?.lockScreen.update() },
             restoreWallpapers: { [weak self] in self?.lockScreen.restoreOriginals() },
-            picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false }
+            picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
+            showWelcome: { [weak self] in self?.welcome?.show() }
+        ))
+
+        welcome = WelcomeWindowController(settings: settings, actions: .init(
+            startLocation: { [weak self] in
+                self?.locationExplained = true
+                self?.updateLocation()
+            },
+            locationNeedsPermission: { [weak self] in self?.location.needsPermission ?? false },
+            enableLockScreen: { [weak self] in self?.menuBar?.enableLockScreen() },
+            picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
+            installScreenSaver: { [weak self] in self?.menuBar?.installScreenSaver() },
+            highlightMenuBarIcon: { [weak self] in self?.menuBar?.highlightIcon() }
         ))
 
         location.onUpdate = { [weak self] place in
@@ -25,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Without permission, fall back to a city (or the time zone) and stop asking.
             self?.location.stop()
         }
-        if settings.usesAutomaticLocation { location.start() }
+        updateLocation()
 
         power.onChange = { [weak self] state in
             self?.wallpaper.setRendering(state.shouldRender, fps: state.fps)
@@ -45,6 +64,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: Settings.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.settingsChanged()
         }
+
+        if !settings.hasSeenWelcome {
+            // Let the wallpaper windows appear first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.welcome?.show() }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -54,6 +78,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func settingsChanged() {
         wallpaper.applySettings()
-        if settings.usesAutomaticLocation { location.start() } else { location.stop() }
+        updateLocation()
+    }
+
+    private func updateLocation() {
+        if !settings.usesAutomaticLocation {
+            location.stop()
+        } else if mayStartLocation {
+            location.start()
+        }
     }
 }
