@@ -21,7 +21,8 @@ Para publicar una versión nueva: **Releases › Draft a new release**, creá un
 El workflow compila esa versión (con ese número) y adjunta `Screensun.zip` al release en unos 10 minutos.
 
 El workflow también prueba la app en tres Macs de GitHub (Apple silicon con macOS 15 y 26, e Intel con macOS 15):
-que arranque y siga abierta, que haya una ventana de fondo en cada pantalla, que se escriba la imagen de bloqueo,
+que arranque y siga abierta, que haya una ventana de fondo en cada pantalla, que no toque tu fondo al abrirse, que la
+opción de pantalla de bloqueo ponga su imagen y devuelva la tuya al salir (también después de un cierre forzado),
 que cargue el salvapantallas y cuánta CPU y memoria usa. El resultado queda en el resumen del run y las capturas
 en los artefactos **qa-…**. Un release solo recibe el zip si pasó en las tres. Lo que necesita una Mac real está en
 [`docs/QA.md`](../docs/QA.md).
@@ -53,7 +54,7 @@ y en el salvapantallas en la próxima compilación.
 | Menú | `Screensun/MenuBarController.swift` | Escena, lugar (automático o ciudad), pausa, pantalla de bloqueo, abrir al iniciar sesión, instalar salvapantallas. |
 | Ubicación | `Screensun/LocationProvider.swift` | Ubicación aproximada (precisión reducida, redondeada a ~1 km) cada 6 horas. Sin permiso usa la ciudad elegida o la zona horaria. |
 | Batería | `Screensun/PowerMonitor.swift` | 30 fps enchufada, 15 con batería, 8 en modo de bajo consumo. Deja de dibujar con las pantallas apagadas o la sesión bloqueada; con el escritorio tapado WebKit frena la página solo. |
-| Pantalla de bloqueo | `Screensun/LockScreenUpdater.swift` | macOS no permite una pantalla de bloqueo animada; cada 10 minutos (y antes de dormir) la página dibuja un cuadro (`screensun.capture()`) que se guarda como fondo del sistema, que es lo que se ve al bloquear. Al desactivar la opción se restaura el fondo anterior. |
+| Pantalla de bloqueo | `Screensun/LockScreenUpdater.swift` | macOS no permite una pantalla de bloqueo animada; cada 10 minutos (y antes de dormir) la página dibuja un cuadro (`screensun.capture()`) que se guarda como fondo del sistema, que es lo que se ve al bloquear. Viene apagada: al activarla desde el menú se pide confirmación, porque reemplaza tu fondo de escritorio (y avisa si tu fondo es dinámico o Aerial, que puede no volver igual). Tu fondo se guarda por pantalla y vuelve al desactivar la opción, al salir de la app (también con `kill`) y en el siguiente arranque si la app se cerró de golpe. macOS solo cambia el fondo del Space activo de cada pantalla; con varios Spaces, los demás quedan como estaban (a confirmar en una Mac real, ver `docs/QA.md`). |
 | Salvapantallas | `Saver/ScreensunSaverView.swift` | Bundle `.saver` incluido dentro de la app; se instala desde el menú. Tiene su propio panel de opciones (escena y lugar). |
 
 ## Antes de publicar

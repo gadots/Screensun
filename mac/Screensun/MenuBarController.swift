@@ -6,6 +6,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     struct Actions {
         var updateLockScreenNow: () -> Void
         var restoreWallpapers: () -> Void
+        var picturesMayNotRestore: () -> Bool
     }
 
     private let settings: Settings
@@ -72,7 +73,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         pause.state = settings.isPaused ? .on : .off
         menu.addItem(pause)
 
-        let lock = item("Usar en la pantalla de bloqueo", #selector(toggleLockScreen))
+        let lock = item(settings.updatesLockScreen ? "Usar en la pantalla de bloqueo" : "Usar en la pantalla de bloqueo…",
+                        #selector(toggleLockScreen))
         lock.state = settings.updatesLockScreen ? .on : .off
         menu.addItem(lock)
 
@@ -116,8 +118,33 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleLockScreen() {
-        settings.updatesLockScreen.toggle()
-        if settings.updatesLockScreen { actions.updateLockScreenNow() } else { actions.restoreWallpapers() }
+        if settings.updatesLockScreen {
+            settings.updatesLockScreen = false
+            actions.restoreWallpapers()
+            return
+        }
+        guard confirmLockScreen() else { return }
+        settings.updatesLockScreen = true
+        actions.updateLockScreenNow()
+    }
+
+    /// Ask before Screensun replaces the user's desktop picture.
+    private func confirmLockScreen() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "¿Usar Screensun en la pantalla de bloqueo?"
+        var text = "macOS no permite animar la pantalla de bloqueo, así que Screensun pone una imagen fija "
+            + "de la escena como fondo de escritorio y la actualiza cada 10 minutos. Mientras la app está abierta "
+            + "no la ves, porque la escena animada la tapa.\n\n"
+            + "Tu fondo actual queda guardado y vuelve cuando apagues esta opción o cierres Screensun."
+        if actions.picturesMayNotRestore() {
+            text += "\n\nTu fondo actual es dinámico o animado de macOS, y puede no volver exactamente igual. "
+                + "Si pasa, lo elegís de nuevo en Ajustes del Sistema › Fondo de pantalla."
+        }
+        alert.informativeText = text
+        alert.addButton(withTitle: "Usar en la pantalla de bloqueo")
+        alert.addButton(withTitle: "Cancelar")
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     @objc private func toggleLaunchAtLogin() {

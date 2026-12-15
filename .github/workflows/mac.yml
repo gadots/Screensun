@@ -114,6 +114,8 @@ jobs:
 
       - name: Launch and stay running
         run: |
+          swift mac/ci/wallpaper.swift > wallpaper-before.txt
+          echo "::notice title=Desktop picture before launch (${{ matrix.runner }})::$(tr '\n' ' ' < wallpaper-before.txt)"
           open Screensun.app
           sleep 25
           if ! pgrep -x Screensun >/dev/null; then
@@ -136,19 +138,20 @@ jobs:
             exit 1
           fi
 
-      - name: Desktop and lock screen pictures
+      - name: Desktop picture untouched on first launch
         run: |
+          # The lock screen option is off until the user opts in (#5), so a fresh launch must not
+          # replace the desktop picture.
+          swift mac/ci/wallpaper.swift > wallpaper-after.txt
+          if cmp -s wallpaper-before.txt wallpaper-after.txt; then
+            echo "| Desktop picture on first launch | ✅ unchanged |" >> results.md
+          else
+            echo "| Desktop picture on first launch | ❌ replaced: $(tr '\n' ' ' < wallpaper-after.txt) |" >> results.md
+            echo "::error title=Desktop picture replaced without asking (${{ matrix.runner }})::$(tr '\n' ' ' < wallpaper-after.txt)"
+            exit 1
+          fi
           screencapture -x desktop.png || true
           [ -f desktop.png ] && echo "| Desktop screenshot | $(swift mac/ci/probe.swift desktop.png | tr "|" "/") |" >> results.md
-          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
-          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
-          if [ -n "$pic" ]; then
-            cp "$pic" lockscreen.jpg
-            echo "| Lock screen picture | ✅ $(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/") |" >> results.md
-          else
-            echo "| Lock screen picture | ⚠️ none written |" >> results.md
-            echo "::warning title=Lock screen picture (${{ matrix.runner }})::no picture written in $dir"
-          fi
 
       - name: CPU and memory over 20 s
         run: |
@@ -171,7 +174,47 @@ jobs:
             exit 1
           fi
           echo "| App log | ✅ no missing-page error |" >> results.md
-          pkill -x Screensun || true
+
+      - name: Lock screen option (opt in, quit, crash)
+        run: |
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          same() { swift mac/ci/wallpaper.swift > now.txt; cmp -s wallpaper-before.txt now.txt; }
+          ours() { swift mac/ci/wallpaper.swift | grep -q "/Containers/app.screensun.Screensun/"; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+
+          # Quit (SIGTERM is turned into a normal quit) with the option off: nothing to restore.
+          pkill -TERM -x Screensun; wait_quit || { row "Quit on SIGTERM" "❌ still running"; fail=1; }
+
+          # Opt in for this launch only (argument domain), as if the user turned it on in the menu.
+          open Screensun.app --args -lockScreen YES
+          sleep 20
+          if ours; then row "Opt in: desktop picture set" "✅"; else row "Opt in: desktop picture set" "❌ $(tr '\n' ' ' < now.txt)"; fail=1; fi
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
+          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
+          if [ -n "$pic" ]; then
+            cp "$pic" lockscreen.jpg
+            row "Lock screen picture" "$(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/")"
+          fi
+
+          # Quitting gives the user's picture back.
+          pkill -TERM -x Screensun; wait_quit
+          sleep 2
+          if same; then row "Quit restores the original picture" "✅"; else row "Quit restores the original picture" "❌ $(tr '\n' ' ' < now.txt)"; fail=1; fi
+
+          # A crash leaves our picture behind; the next launch (option off) puts the original back.
+          open Screensun.app --args -lockScreen YES
+          sleep 20
+          pkill -KILL -x Screensun; wait_quit
+          if ours; then
+            open Screensun.app
+            sleep 12
+            if same; then row "Next launch after a crash restores it" "✅"; else row "Next launch after a crash restores it" "❌ $(tr '\n' ' ' < now.txt)"; fail=1; fi
+          else
+            row "Next launch after a crash restores it" "⚠️ not tested: picture was not set before the crash"
+          fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          if [ $fail -ne 0 ]; then echo "::error title=Lock screen option (${{ matrix.runner }})::see the results table"; exit 1; fi
 
       - name: Screen saver loads
         run: |
