@@ -50,7 +50,7 @@ y en el salvapantallas en la próxima compilación.
 | Pieza | Archivo | Qué hace |
 |---|---|---|
 | Fondo vivo | `Screensun/WallpaperController.swift` | Una ventana sin bordes por pantalla, debajo de los íconos del escritorio y en todos los Espacios. |
-| Escena | `Shared/SceneWebView.swift` | Carga `web/index.html?mode=wallpaper` (sin panel) y la controla con `window.screensun` (escena, lugar, pausa, fps). |
+| Escena | `Shared/SceneWebView.swift` | Carga `web/index.html?mode=wallpaper` (sin panel) y la controla con `window.screensun` (escena, lugar, pausa, fps). Sin WebGL la página dibuja una versión quieta de la escena y avisa a la app, que muestra "Modo simple" en el menú. |
 | Menú | `Screensun/MenuBarController.swift` | Escena, lugar (automático o ciudad), pausa, pantalla de bloqueo, abrir al iniciar sesión, instalar salvapantallas, bienvenida. |
 | Bienvenida | `Screensun/WelcomeWindow.swift` | Se abre la primera vez (y desde el menú): qué hace la app, ubicación (explica antes de que macOS la pida, o elegís una ciudad), pantalla de bloqueo, abrir al iniciar sesión y salvapantallas, y dónde está el ícono. Si se cierra antes del paso de ubicación, la luz sigue la zona horaria y no se pide permiso. |
 | Ubicación | `Screensun/LocationProvider.swift` | Ubicación aproximada (precisión reducida, redondeada a ~1 km) cada 6 horas. Sin permiso usa la ciudad elegida o la zona horaria. |

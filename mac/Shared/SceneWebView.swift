@@ -3,10 +3,21 @@ import WebKit
 
 /// Renders the light scene by loading the bundled web/index.html in "embed" mode
 /// (no controls) and drives it through the page's `window.screensun` bridge.
-final class SceneWebView: WKWebView, WKNavigationDelegate {
+final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandler {
     enum Mode: String {
         case wallpaper, saver, preview
     }
+
+    enum Renderer: String {
+        /// The full scene.
+        case webgl
+        /// The still 2D scene the page draws when WebGL is missing or was lost (#29).
+        case flat
+    }
+
+    /// How the page draws, as it last told us; `reason` says why it fell back.
+    private(set) var renderer: Renderer = .webgl
+    var onRendererChange: ((Renderer, String) -> Void)?
 
     private var isLoaded = false
     private var pendingScripts: [String] = []
@@ -16,7 +27,10 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
         let config = WKWebViewConfiguration()
         config.suppressesIncrementalRendering = true
         config.mediaTypesRequiringUserActionForPlayback = .all
+        let messages = WeakMessageHandler()
+        config.userContentController.add(messages, name: "screensun")
         super.init(frame: frame, configuration: config)
+        messages.target = self
         navigationDelegate = self
         allowsMagnification = false
         allowsBackForwardNavigationGestures = false
@@ -33,6 +47,10 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
             URLQueryItem(name: "scene", value: sceneID),
             URLQueryItem(name: "fps", value: String(fps)),
         ]
+        // `-debugNoWebGL YES` makes the page draw its simple scene, for the automated tests.
+        if UserDefaults.standard.bool(forKey: "debugNoWebGL") {
+            query.append(URLQueryItem(name: "nowebgl", value: "1"))
+        }
         if let place {
             query += [
                 URLQueryItem(name: "lat", value: String(place.latitude)),
@@ -44,6 +62,10 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
         components.queryItems = query
         if let url = components.url {
             loadFileURL(url, allowingReadAccessTo: index.deletingLastPathComponent())
+        }
+        // `-debugTime 720` pins the scene to a time of day (minutes after midnight), for the automated tests.
+        if UserDefaults.standard.object(forKey: "debugTime") != nil {
+            setTime(UserDefaults.standard.double(forKey: "debugTime"))
         }
     }
 
@@ -101,6 +123,15 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
         }
     }
 
+    // MARK: Messages from the page
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any],
+              let name = body["renderer"] as? String, let renderer = Renderer(rawValue: name) else { return }
+        self.renderer = renderer
+        onRendererChange?(renderer, body["reason"] as? String ?? "")
+    }
+
     // MARK: WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -120,5 +151,13 @@ final class SceneWebView: WKWebView, WKNavigationDelegate {
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         // Only the bundled page may load.
         decisionHandler(navigationAction.request.url?.isFileURL == true ? .allow : .cancel)
+    }
+}
+
+/// WKUserContentController keeps its handlers alive, so it holds the view only weakly.
+private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
     }
 }

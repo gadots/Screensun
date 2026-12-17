@@ -21,10 +21,11 @@ A release only gets the zip attached when all three pass.
 | Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
 | Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
 | Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
+| Simple scene without WebGL | Relaunch with `--args -debugNoWebGL YES -debugTime 720 -lockScreen YES`: the page reports the simple scene, the desktop and the saved lock screen picture are not a flat colour, and quitting restores the original picture (#29). The "Renderer" row shows what each runner draws for real (the Intel runner has no WebGL) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
-The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light
-(see #29). It still checks launch, the wallpaper window and screen saver loading on Intel.
+The Intel runner has no WebGL, so there the app draws its simple scene (a still picture lit for the time of
+day, #29) instead of the moving light. It still checks launch, the wallpaper window and screen saver loading on Intel.
 
 What the runners cannot cover: macOS 13 and 14 (GitHub retired those images), more than one display,
 display changes, sleep and wake, lock and unlock, battery, real Spaces and full-screen apps, Mission Control,
@@ -44,6 +45,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Change resolution and scaling | | | | |
 | Several Spaces, a full-screen app, Mission Control, Stage Manager | | | | |
 | Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
+| Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Modo simple" | | | | |
 | Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
 | Sleep and wake; the scene comes back | | | | |

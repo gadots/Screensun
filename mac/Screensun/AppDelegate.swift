@@ -22,7 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updateLockScreenNow: { [weak self] in self?.lockScreen.update() },
             restoreWallpapers: { [weak self] in self?.lockScreen.restoreOriginals() },
             picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
-            showWelcome: { [weak self] in self?.welcome?.show() }
+            showWelcome: { [weak self] in self?.welcome?.show() },
+            drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false }
         ))
 
         welcome = WelcomeWindowController(settings: settings, actions: .init(

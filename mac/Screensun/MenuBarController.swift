@@ -8,6 +8,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var restoreWallpapers: () -> Void
         var picturesMayNotRestore: () -> Bool
         var showWelcome: () -> Void
+        var drawsSimpleScene: () -> Bool
     }
 
     private let settings: Settings
@@ -35,6 +36,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let title = NSMenuItem(title: "Screensun", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
+        if actions.drawsSimpleScene() {
+            // #29: without WebGL the page draws a still version of the scene.
+            let note = NSMenuItem(title: "Modo simple: esta Mac no puede dibujar la luz en movimiento", action: nil, keyEquivalent: "")
+            note.isEnabled = false
+            note.toolTip = "WebGL no está disponible (pasa en algunas máquinas virtuales, sesiones remotas o problemas de la placa de video). El fondo sigue el color de la luz del día."
+            menu.addItem(note)
+        }
         menu.addItem(.separator())
 
         // Scenes
