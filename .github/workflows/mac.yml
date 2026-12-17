@@ -242,6 +242,57 @@ jobs:
           if [ "$n" -eq 0 ]; then echo "| No welcome after it was seen | ✅ |" >> results.md
           else echo "| No welcome after it was seen | ❌ shown again |" >> results.md; exit 1; fi
 
+      - name: Stops drawing when the desktop is covered
+        run: |
+          # #11: a full-screen app pauses the scene, a maximized window slows it, and it comes back after.
+          # The app writes its state changes to status.log with -debugStatusLog (log show is unreliable on macOS 26).
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          fresh() { : > "$status" 2>/dev/null || true; }
+          cpu() { # app + WebKit CPU, averaged over 5 samples
+            for i in 1 2 3 4 5; do ps -axo %cpu=,comm= | awk '/Screensun|WebKit/ {c+=$1} END {printf "%.1f\n", c}'; sleep 1; done | awk '{c+=$1} END {printf "%.1f", c/NR}'
+          }
+          cover() { # cover MODE SECONDS: returns once the window is up
+            rm -f cover.txt; swift mac/ci/cover.swift "$1" "$2" > cover.txt 2>&1 &
+            for i in $(seq 1 80); do grep -q covering cover.txt && return 0; sleep 0.5; done; return 1
+          }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES
+          sleep 12
+          before=$(cpu)
+
+          fresh
+          if cover full 25; then
+            if waitfor "desktop hidden"; then
+              sleep 4; covered=$(cpu)
+              row "Full-screen app: scene stops" "✅ ${before}% → ${covered}% CPU"
+            else row "Full-screen app: scene stops" "❌ not detected: $(tr '\n' ' ' < "$status")"; fail=1; fi
+          else row "Full-screen app: scene stops" "❌ cover window did not open: $(cat cover.txt)"; fail=1; fi
+          fresh
+          wait
+          if waitfor "desktop visible"; then sleep 3; row "Scene back after the cover closes" "✅ $(cpu)% CPU"
+          else row "Scene back after the cover closes" "❌ still paused: $(tr '\n' ' ' < "$status")"; fail=1; fi
+
+          fresh
+          if cover usable 15; then
+            if waitfor "desktop mostly hidden"; then sleep 3; row "Maximized window: scene slows down" "✅ $(cpu)% CPU"
+            else row "Maximized window: scene slows down" "❌ not detected: $(tr '\n' ' ' < "$status")"; fail=1; fi
+          else row "Maximized window: scene slows down" "❌ cover window did not open: $(cat cover.txt)"; fail=1; fi
+          wait
+
+          # A hot Mac draws at the lowest rate (faked: runners don't overheat on cue).
+          pkill -TERM -x Screensun; wait_quit || true
+          fresh
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugThermalState serious
+          if waitfor "at 8 fps (hot)"; then row "Hot Mac: lowest frame rate" "✅ 8 fps"
+          else row "Hot Mac: lowest frame rate" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          if [ $fail -ne 0 ]; then echo "::error title=Covered desktop (${{ matrix.runner }})::see the results table"; exit 1; fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver

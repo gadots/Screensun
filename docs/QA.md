@@ -19,14 +19,16 @@ A release only gets the zip attached when all three pass.
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
 | Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
 | Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
+| Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
+| Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
 The Intel runner has no WebGL, so there the scene shows the page's "no WebGL" message instead of the light
 (see #29). It still checks launch, the wallpaper window and screen saver loading on Intel.
 
 What the runners cannot cover: macOS 13 and 14 (GitHub retired those images), more than one display,
-display changes, sleep and wake, lock and unlock, battery, Spaces and full-screen apps, and the real
-screen saver host (`legacyScreenSaver`).
+display changes, sleep and wake, lock and unlock, battery, real Spaces and full-screen apps, Mission Control,
+a real thermal state, and the real screen saver host (`legacyScreenSaver`).
 
 ## Manual, on a real Mac (before each release)
 
@@ -41,6 +43,8 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Two displays: both animate; unplug and replug one | | | | |
 | Change resolution and scaling | | | | |
 | Several Spaces, a full-screen app, Mission Control, Stage Manager | | | | |
+| Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
+| Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
 | Sleep and wake; the scene comes back | | | | |
 | Turn on "Usar en la pantalla de bloqueo…": the alert explains it; Cancel changes nothing | | | | |
