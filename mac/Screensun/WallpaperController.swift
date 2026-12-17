@@ -38,6 +38,9 @@ final class WallpaperController {
     private var fps = 30
     private let visibility = DesktopVisibilityMonitor()
 
+    /// True when some display shows the simple scene because WebGL is missing (#29).
+    var drawsSimpleScene: Bool { windows.values.contains { $0.sceneView.renderer == .flat } }
+
     /// Frames per second while only the menu bar and Dock strips might show the scene.
     static let mostlyHiddenFPS = 4
 
@@ -65,6 +68,11 @@ final class WallpaperController {
                 window.window.setFrame(screen.frame, display: true)
             } else {
                 let window = WallpaperWindow(screen: screen, settings: settings, fps: fps)
+                window.sceneView.onRendererChange = { renderer, reason in
+                    StatusLog.note(renderer == .flat
+                        ? "display \(id) drawing the simple scene (\(reason))"
+                        : "display \(id) drawing with WebGL")
+                }
                 windows[id] = window
                 window.window.orderFront(nil)
                 updateRendering(of: window, on: id)

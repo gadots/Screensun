@@ -264,6 +264,7 @@ jobs:
           open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES
           sleep 12
           before=$(cpu)
+          row "Renderer" "$(grep -oE 'drawing the simple scene \([^)]*\)|drawing with WebGL' "$status" | head -n 1)"
 
           fresh
           if cover full 25; then
@@ -293,6 +294,49 @@ jobs:
           pkill -TERM -x Screensun || true; wait_quit || true
           if [ $fail -ne 0 ]; then echo "::error title=Covered desktop (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: Simple scene without WebGL
+        run: |
+          # #29: without WebGL the desktop and the lock screen show a still scene, never an error message.
+          # -debugNoWebGL forces it on every runner; -debugTime 720 pins it to noon so the light shows.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          colours() { swift mac/ci/probe.swift "$1" | grep -o "([0-9]*,[0-9]*,[0-9]*)" | sort -u | wc -l | tr -d ' '; }
+
+          : > "$status" 2>/dev/null || true
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugNoWebGL YES -debugTime 720 -lockScreen YES
+          sleep 20
+          if grep -q "drawing the simple scene" "$status"; then row "Page reports the simple scene" "✅"
+          else row "Page reports the simple scene" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+
+          screencapture -x simple.png || true
+          if [ -f simple.png ] && [ "$(colours simple.png)" -ge 4 ]; then
+            row "Simple scene on the desktop" "✅ $(swift mac/ci/probe.swift simple.png | tr '|' '/')"
+          else
+            row "Simple scene on the desktop" "❌ flat: $( [ -f simple.png ] && swift mac/ci/probe.swift simple.png | tr '|' '/')"; fail=1
+          fi
+
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/LockScreen"
+          pic=$(ls -t "$dir"/*.jpg 2>/dev/null | head -n 1)
+          if [ -n "$pic" ]; then
+            cp "$pic" simple-lockscreen.jpg
+            if [ "$(colours simple-lockscreen.jpg)" -ge 4 ]; then
+              row "Simple scene on the lock screen" "✅ $(swift mac/ci/probe.swift simple-lockscreen.jpg | tr '|' '/')"
+            else
+              row "Simple scene on the lock screen" "❌ flat: $(swift mac/ci/probe.swift simple-lockscreen.jpg | tr '|' '/')"; fail=1
+            fi
+          else
+            row "Simple scene on the lock screen" "❌ no picture saved"; fail=1
+          fi
+
+          pkill -TERM -x Screensun || true; wait_quit || true
+          sleep 2
+          swift mac/ci/wallpaper.swift > now.txt
+          if cmp -s wallpaper-before.txt now.txt; then row "Quit restores the original picture (simple scene)" "✅"
+          else row "Quit restores the original picture (simple scene)" "❌ $(tr '\n' ' ' < now.txt)"; fail=1; fi
+          if [ $fail -ne 0 ]; then echo "::error title=Simple scene (${{ matrix.runner }})::see the results table"; exit 1; fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -321,6 +365,8 @@ jobs:
             lockscreen.jpg
             welcome.png
             saver.png
+            simple.png
+            simple-lockscreen.jpg
           if-no-files-found: ignore
           retention-days: 7
 
