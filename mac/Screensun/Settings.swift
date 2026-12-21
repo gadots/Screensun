@@ -86,10 +86,15 @@ final class Settings {
     var currentPlace: (place: Place, source: PlaceSource) {
         if usesAutomaticLocation, locationAccess != .denied, let known = lastKnownPlace { return (known, .location) }
         if let manualPlace { return (manualPlace, .chosen) }
-        return (Catalog.place(forTimeZone: .current), .timeZone)
+        return (Catalog.place(forTimeZone: Settings.timeZone), .timeZone)
     }
 
     var effectivePlace: Place { currentPlace.place }
+
+    /// The Mac's time zone. `-debugTimeZone America/Argentina/Cordoba` fakes it, for the automated tests (#12).
+    static var timeZone: TimeZone {
+        UserDefaults.standard.string(forKey: "debugTimeZone").flatMap { TimeZone(identifier: $0) } ?? .current
+    }
 
     /// Automatic location is on but macOS doesn't allow it.
     var locationNeedsPermission: Bool { usesAutomaticLocation && locationAccess == .denied }

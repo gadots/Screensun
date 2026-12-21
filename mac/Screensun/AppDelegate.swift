@@ -17,10 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mayStartLocation: Bool { settings.hasSeenWelcome || locationExplained || !location.needsPermission }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // `-debugTimeZone America/Argentina/Cordoba` fakes the Mac's time zone, for the automated tests (#12).
-        if let fake = UserDefaults.standard.string(forKey: "debugTimeZone"), let zone = TimeZone(identifier: fake) {
-            NSTimeZone.default = zone
-        }
         wallpaper.start()
 
         menuBar = MenuBarController(settings: settings, actions: .init(
@@ -53,6 +49,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         updateLocation()
         location.refresh()
+        // macOS may have reported the permission before the callback above was set.
+        StatusLog.note("location \(location.access.rawValue)")
+        settings.locationAccess = location.access
         notePlace()
 
         // Permission can change in System Settings while the app runs: look again when the user comes back.
