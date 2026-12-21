@@ -42,6 +42,15 @@ enum Catalog {
         Place(name: "Sídney", latitude: -33.87, longitude: 151.21, timeZone: "Australia/Sydney"),
     ]
 
+    /// The listed city for a time zone: the same zone, or else one with the same UTC offset right now,
+    /// or else the first city. Used when the real location isn't known (#12).
+    static func place(forTimeZone zone: TimeZone, at date: Date = Date()) -> Place {
+        let offset = zone.secondsFromGMT(for: date)
+        return places.first { $0.timeZone == zone.identifier }
+            ?? places.first { TimeZone(identifier: $0.timeZone)?.secondsFromGMT(for: date) == offset }
+            ?? places[0]
+    }
+
     static func scene(id: String) -> SceneInfo {
         scenes.first { $0.id == id } ?? scenes.first { $0.id == defaultSceneID }!
     }

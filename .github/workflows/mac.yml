@@ -337,6 +337,34 @@ jobs:
           else row "Quit restores the original picture (simple scene)" "❌ $(tr '\n' ' ' < now.txt)"; fail=1; fi
           if [ $fail -ne 0 ]; then echo "::error title=Simple scene (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: Denied location
+        run: |
+          # #12: with location denied the menu says so and the light follows the time zone's city, and
+          # allowing it later is picked up without a restart. Both are faked: runners can't answer macOS's prompt.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+
+          mkdir -p "$dir"; rm -f "$dir/location-access"; : > "$status"
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugLocationAccess denied -debugTimeZone America/Argentina/Cordoba
+          if waitfor "place Buenos Aires from the time zone (location denied)"; then
+            row "Location denied: time zone's city, menu says so" "✅ Buenos Aires for America/Argentina/Cordoba"
+          else row "Location denied: time zone's city, menu says so" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+
+          echo allowed > "$dir/location-access"
+          open Screensun.app   # coming back to the app looks at the permission again
+          if waitfor "place Córdoba from the location"; then
+            row "Location allowed later: used without a restart" "✅ Córdoba"
+          else row "Location allowed later: used without a restart" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+
+          pkill -TERM -x Screensun || true; wait_quit || true
+          rm -f "$dir/location-access"
+          if [ $fail -ne 0 ]; then echo "::error title=Denied location (${{ matrix.runner }})::see the results table"; exit 1; fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver

@@ -85,7 +85,7 @@ final class WelcomeModel: ObservableObject {
         self.close = close
         lockScreenOn = settings.updatesLockScreen
         let manual = settings.manualPlace.flatMap { Catalog.places.firstIndex(of: $0) }
-        placeIndex = manual ?? Catalog.places.firstIndex { $0.timeZone == TimeZone.current.identifier } ?? 0
+        placeIndex = manual ?? Catalog.places.firstIndex(of: Catalog.place(forTimeZone: Settings.timeZone)) ?? 0
     }
 
     var isLast: Bool { step == Step.allCases.last }
