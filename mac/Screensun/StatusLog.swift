@@ -4,13 +4,22 @@ import Foundation
 /// Application Support/Screensun/status.log, which the automated tests read
 /// (`log show` doesn't return the app's lines on every macOS version).
 enum StatusLog {
-    private static let file: URL? = {
+    private static let folder: URL? = {
         guard UserDefaults.standard.bool(forKey: "debugStatusLog"),
               let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
         let dir = base.appendingPathComponent("Screensun", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("status.log")
+        return dir
     }()
+    private static let file = folder?.appendingPathComponent("status.log")
+
+    /// The first line of a file next to status.log, so the tests can change a faked value while the app runs.
+    static func debugValue(_ name: String) -> String? {
+        guard let url = folder?.appendingPathComponent(name),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init)?.trimmingCharacters(in: .whitespaces)
+        return line?.isEmpty == false ? line : nil
+    }
 
     static func note(_ message: String) {
         NSLog("Screensun: %@", message)

@@ -1,15 +1,25 @@
 import CoreLocation
 import Foundation
 
+/// Whether macOS lets Screensun read the Mac's location.
+enum LocationAccess: String {
+    case notAsked, allowed, denied
+}
+
 /// Finds the Mac's approximate location a few times a day. City-level accuracy is enough for the sun.
 final class LocationProvider: NSObject, CLLocationManagerDelegate {
     var onUpdate: ((Place) -> Void)?
-    var onDenied: (() -> Void)?
+    var onAccessChange: ((LocationAccess) -> Void)?
 
     private let manager = CLLocationManager()
     private let geocoder = CLGeocoder()
     private var timer: Timer?
     private(set) var isRunning = false
+    private(set) var access: LocationAccess = .notAsked
+
+    /// `-debugLocationAccess denied|allowed` fakes the permission for the automated tests (#12).
+    /// A `location-access` file next to status.log changes it while the app runs.
+    private let fakeAccess = UserDefaults.standard.string(forKey: "debugLocationAccess")
 
     override init() {
         super.init()
@@ -18,14 +28,14 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     /// macOS has not asked the user about location yet.
-    var needsPermission: Bool { manager.authorizationStatus == .notDetermined }
+    var needsPermission: Bool { currentAccess() == .notAsked }
 
     func start() {
         guard !isRunning else { return }
         isRunning = true
-        handle(manager.authorizationStatus)
+        refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
-            self?.requestIfAllowed()
+            self?.refresh()
         }
     }
 
@@ -35,27 +45,47 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         timer = nil
     }
 
-    private func requestIfAllowed() {
-        handle(manager.authorizationStatus)
-    }
-
-    private func handle(_ status: CLAuthorizationStatus) {
+    /// Look at the permission again (it can change in System Settings while the app runs),
+    /// and ask for the location when it is allowed.
+    func refresh() {
+        let now = currentAccess()
+        if now != access {
+            access = now
+            onAccessChange?(now)
+        }
         guard isRunning else { return }
-        switch status {
-        case .notDetermined:
+        switch now {
+        case .notAsked:
+            guard fakeAccess == nil else { return }
             NSLog("Screensun: asking for location permission")
             manager.requestWhenInUseAuthorization()
-        case .denied, .restricted:
-            onDenied?()
-        default:
-            manager.requestLocation()
+        case .denied:
+            // Keep running: granting it later in System Settings calls back here, no restart needed.
+            break
+        case .allowed:
+            if fakeAccess != nil {
+                onUpdate?(Place(name: "Córdoba", latitude: -31.42, longitude: -64.18, timeZone: "America/Argentina/Cordoba"))
+            } else {
+                manager.requestLocation()
+            }
+        }
+    }
+
+    private func currentAccess() -> LocationAccess {
+        if let fakeAccess {
+            return LocationAccess(rawValue: StatusLog.debugValue("location-access") ?? fakeAccess) ?? .denied
+        }
+        switch manager.authorizationStatus {
+        case .notDetermined: return .notAsked
+        case .denied, .restricted: return .denied
+        default: return .allowed
         }
     }
 
     // MARK: CLLocationManagerDelegate
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        handle(manager.authorizationStatus)
+        refresh()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

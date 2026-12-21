@@ -74,10 +74,25 @@ final class Settings {
         set { defaults.set(newValue, forKey: Key.hasSeenWelcome) }
     }
 
-    /// The place the light should follow. Nil lets the page pick one from the time zone.
-    var effectivePlace: Place? {
-        usesAutomaticLocation ? (lastKnownPlace ?? manualPlace) : manualPlace
+    /// Not saved: whether macOS lets Screensun read the location right now (#12).
+    var locationAccess: LocationAccess = .notAsked {
+        didSet { if locationAccess != oldValue { changed() } }
     }
+
+    enum PlaceSource { case location, chosen, timeZone }
+
+    /// The place the light follows and where it came from. A location macOS no longer
+    /// lets us read is not used: the city chosen before, or the time zone's city, is.
+    var currentPlace: (place: Place, source: PlaceSource) {
+        if usesAutomaticLocation, locationAccess != .denied, let known = lastKnownPlace { return (known, .location) }
+        if let manualPlace { return (manualPlace, .chosen) }
+        return (Catalog.place(forTimeZone: .current), .timeZone)
+    }
+
+    var effectivePlace: Place { currentPlace.place }
+
+    /// Automatic location is on but macOS doesn't allow it.
+    var locationNeedsPermission: Bool { usesAutomaticLocation && locationAccess == .denied }
 
     private func changed() {
         NotificationCenter.default.post(name: Settings.didChange, object: self)

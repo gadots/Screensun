@@ -58,12 +58,33 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(sceneItem)
 
         // Place
+        let current = settings.currentPlace
+        let needsPermission = settings.locationNeedsPermission
         let placeMenu = NSMenu()
         let autoTitle: String
-        if let known = settings.lastKnownPlace { autoTitle = "Automática (\(known.name))" } else { autoTitle = "Automática" }
+        if needsPermission {
+            autoTitle = "Automática (falta el permiso de ubicación)"
+        } else if settings.usesAutomaticLocation, current.source == .location {
+            autoTitle = "Automática (\(current.place.name))"
+        } else {
+            autoTitle = "Automática"
+        }
         let auto = item(autoTitle, #selector(chooseAutomaticPlace))
-        auto.state = settings.usesAutomaticLocation ? .on : .off
+        // #12: never show a location the app can't read as if it were working.
+        auto.state = needsPermission ? .mixed : (settings.usesAutomaticLocation ? .on : .off)
         placeMenu.addItem(auto)
+        if needsPermission {
+            let using = current.source == .chosen
+                ? "Mientras tanto uso \(current.place.name), la ciudad que elegiste"
+                : "Mientras tanto uso \(current.place.name), por tu zona horaria"
+            let note = NSMenuItem(title: using, action: nil, keyEquivalent: "")
+            note.isEnabled = false
+            note.indentationLevel = 1
+            placeMenu.addItem(note)
+            let allow = item("Permitir la ubicación en Ajustes del Sistema…", #selector(openLocationSettings))
+            allow.indentationLevel = 1
+            placeMenu.addItem(allow)
+        }
         placeMenu.addItem(.separator())
         for (index, place) in Catalog.places.enumerated() {
             let item = item(place.name, #selector(choosePlace(_:)))
@@ -71,8 +92,15 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             item.state = !settings.usesAutomaticLocation && settings.manualPlace == place ? .on : .off
             placeMenu.addItem(item)
         }
-        let placeName = settings.effectivePlace?.name ?? "según la zona horaria"
-        let placeItem = NSMenuItem(title: "Lugar: \(placeName)", action: nil, keyEquivalent: "")
+        let placeTitle: String
+        if needsPermission {
+            placeTitle = "Lugar: \(current.place.name) (falta el permiso de ubicación)"
+        } else if current.source == .timeZone {
+            placeTitle = "Lugar: \(current.place.name) (por tu zona horaria)"
+        } else {
+            placeTitle = "Lugar: \(current.place.name)"
+        }
+        let placeItem = NSMenuItem(title: placeTitle, action: nil, keyEquivalent: "")
         placeItem.submenu = placeMenu
         menu.addItem(placeItem)
 
@@ -115,6 +143,15 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func chooseAutomaticPlace() {
         settings.usesAutomaticLocation = true
+        // Choosing it again while macOS denies it is a request to fix that.
+        if settings.locationAccess == .denied { openLocationSettings() }
+    }
+
+    /// System Settings › Privacy & Security › Location Services.
+    @objc private func openLocationSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func choosePlace(_ sender: NSMenuItem) {

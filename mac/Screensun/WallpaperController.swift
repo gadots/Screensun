@@ -88,7 +88,7 @@ final class WallpaperController {
         let place = settings.effectivePlace
         for (id, window) in windows {
             window.sceneView.setScene(settings.sceneID)
-            if let place { window.sceneView.setPlace(place) }
+            window.sceneView.setPlace(place)
             updateRendering(of: window, on: id)
         }
     }

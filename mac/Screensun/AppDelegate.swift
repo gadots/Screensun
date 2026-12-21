@@ -11,11 +11,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var welcome: WelcomeWindowController?
 
     private var locationExplained = false
+    private var notedPlace = ""
 
     /// macOS asks for location only after the welcome explained why (#7), or if the user was asked before.
     private var mayStartLocation: Bool { settings.hasSeenWelcome || locationExplained || !location.needsPermission }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // `-debugTimeZone America/Argentina/Cordoba` fakes the Mac's time zone, for the automated tests (#12).
+        if let fake = UserDefaults.standard.string(forKey: "debugTimeZone"), let zone = TimeZone(identifier: fake) {
+            NSTimeZone.default = zone
+        }
         wallpaper.start()
 
         menuBar = MenuBarController(settings: settings, actions: .init(
@@ -41,11 +46,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         location.onUpdate = { [weak self] place in
             self?.settings.lastKnownPlace = place
         }
-        location.onDenied = { [weak self] in
-            // Without permission, fall back to a city (or the time zone) and stop asking.
-            self?.location.stop()
+        location.onAccessChange = { [weak self] access in
+            // Denied: the menu says so and the light follows the time zone's city (#12).
+            StatusLog.note("location \(access.rawValue)")
+            self?.settings.locationAccess = access
         }
         updateLocation()
+        location.refresh()
+        notePlace()
+
+        // Permission can change in System Settings while the app runs: look again when the user comes back.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.location.refresh()
+        }
 
         power.onChange = { [weak self] state in
             self?.wallpaper.setRendering(state.shouldRender, fps: state.fps)
@@ -77,9 +90,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lockScreen.restoreOriginals()
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        location.refresh()
+        return false
+    }
+
     private func settingsChanged() {
         wallpaper.applySettings()
         updateLocation()
+        notePlace()
+    }
+
+    /// One line in the log each time the place or its source changes.
+    private func notePlace() {
+        let (place, source) = settings.currentPlace
+        var line = "place \(place.name) from "
+        switch source {
+        case .location: line += "the location"
+        case .chosen: line += "the chosen city"
+        case .timeZone: line += "the time zone"
+        }
+        if settings.locationNeedsPermission { line += " (location denied)" }
+        guard line != notedPlace else { return }
+        notedPlace = line
+        StatusLog.note(line)
     }
 
     private func updateLocation() {
