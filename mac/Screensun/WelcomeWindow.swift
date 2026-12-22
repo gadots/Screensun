@@ -171,9 +171,15 @@ struct WelcomeView: View {
     @ViewBuilder private var content: some View {
         switch model.step {
         case .hello:
-            page("Tu escritorio, con la luz del sol",
-                 "Screensun pone en el fondo una escena con la luz del sol real: cambia de color y de ángulo a lo "
-                 + "largo del día, según dónde estás. Son cuatro pasos cortos.")
+            HStack(alignment: .top, spacing: 16) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 64, height: 64)
+                    .accessibilityHidden(true)
+                page("Tu escritorio, con la luz del sol",
+                     "Screensun pone en el fondo una escena con la luz del sol real: cambia de color y de ángulo a lo "
+                     + "largo del día, según dónde estás. Son cuatro pasos cortos.")
+            }
         case .location:
             page("¿Dónde estás?",
                  "Para que la luz siga al sol de tu ciudad, Screensun necesita tu ubicación aproximada (a nivel de "
@@ -218,10 +224,10 @@ struct WelcomeView: View {
             }
         case .menuBar:
             page("Screensun vive en la barra de menú",
-                 "Buscá el sol arriba a la derecha de la pantalla. Desde ahí cambiás la escena y el lugar, pausás "
+                 "Buscá la ventanita de luz arriba a la derecha de la pantalla. Desde ahí cambiás la escena y el lugar, pausás "
                  + "la animación y volvés a ver esta bienvenida. En una MacBook con notch, si no lo ves, puede estar "
                  + "tapado por otros íconos.")
-            Label("Ícono de Screensun", systemImage: "sun.max")
+            Label { Text("Ícono de Screensun") } icon: { Image("MenuBarIcon") }
                 .font(.title3)
         }
     }

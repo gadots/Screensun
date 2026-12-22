@@ -61,6 +61,12 @@ jobs:
           for f in Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/MacOS/Screensun; do
             [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
           done
+          # #8: the app's own icon (Finder, Login Items, System Settings) and the screen saver's thumbnail.
+          for f in Contents/Resources/AppIcon.icns Contents/Resources/Assets.car Contents/Resources/Screensun.saver/Contents/Resources/thumbnail.png Contents/Resources/Screensun.saver/Contents/Resources/thumbnail@2x.png; do
+            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
+          done
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon ] \
+            || { echo "::error title=No app icon::CFBundleIconName is not AppIcon"; exit 1; }
           codesign -dv --entitlements - "$app" 2>&1 | head -n 20
           # Universal, so the same zip runs on Apple silicon and Intel Macs.
           for bin in "$app/Contents/MacOS/Screensun" "$app/Contents/Resources/Screensun.saver/Contents/MacOS/Screensun"; do
@@ -411,3 +417,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Title the release "Screensun X.Y.Z"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release edit "$TAG" --title "Screensun ${TAG#v}" --repo "$GITHUB_REPOSITORY"
