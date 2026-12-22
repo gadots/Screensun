@@ -48,6 +48,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
 | Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Modo simple" | | | | |
 | Location denied: in System Settings turn off Location Services for Screensun; the Place menu says "falta el permiso de ubicación", names the city it uses, and its Settings item opens Location Services. Turning it back on shows your city without quitting | | | | |
+| Icon: Screensun shows its own icon in Finder, Applications, Login Items and the welcome window; the menu bar shows the window of light in light and dark mode; System Settings › Screen Saver shows its thumbnail | | | | |
 | Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
 | Sleep and wake; the scene comes back | | | | |

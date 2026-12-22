@@ -21,8 +21,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         self.actions = actions
         super.init()
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Screensun")
-            button.image?.isTemplate = true
+            // The app icon's window of light, drawn flat (#8). macOS tints it for light and dark menu bars.
+            let icon = NSImage(named: "MenuBarIcon")
+                ?? NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Screensun")
+            icon?.isTemplate = true
+            icon?.accessibilityDescription = "Screensun"
+            button.image = icon
         }
         menu.delegate = self
         menu.autoenablesItems = false
