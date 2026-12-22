@@ -2,7 +2,20 @@
 
 Two parts: what CI checks on every change, and what still needs a person on a real Mac before a release.
 
-## Automated (every PR, push to `main` and release)
+## Automated (on demand, and on every release)
+
+GitHub's Macs use paid minutes on a private repo, so the Mac jobs run only when asked (#36):
+
+| To test | Do this | Macs |
+|---|---|---|
+| A PR, quickly | Add the label `qa` to the PR | `macos-15` |
+| A PR, fully (before merging something risky) | Add the label `qa-all` | all three |
+| A PR again after new commits | Remove the label and add it again | same as the label |
+| Any branch, `main` included | Actions › mac › Run workflow, pick the branch and "one Mac" or "all 3 Macs" | one or three |
+| A release | Publish the release: it always runs on all three before the zip is attached | all three |
+
+Nothing runs by itself on new commits or pushes to `main`. A quick run is one build plus one smoke job
+(about 5 to 10 macOS minutes in December 2026); a full run adds two more smoke jobs (about 15 to 20).
 
 The `smoke` job in `.github/workflows/mac.yml` runs the same universal `Screensun.zip` on GitHub's Macs
 (real Apple hardware): `macos-15` and `macos-26` on Apple silicon, `macos-15-intel` on Intel.

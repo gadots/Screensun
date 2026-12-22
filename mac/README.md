@@ -7,7 +7,7 @@ Requisitos: macOS 13 (Ventura) o posterior, Xcode 15 o posterior.
 
 ## Instalar la versión compilada
 
-Cada push a un PR (y a `main`) compila la app en un runner macOS de GitHub Actions (`.github/workflows/mac.yml`).
+La app se compila y se prueba en las Macs de GitHub Actions (`.github/workflows/mac.yml`) solo cuando se pide, porque esos minutos se pagan: con la etiqueta `qa` (una Mac) o `qa-all` (las tres) en un PR, con **Actions › mac › Run workflow**, y siempre al publicar una versión. Ver `docs/QA.md`.
 
 1. En GitHub: **Releases** (columna derecha del repo) › la última versión › bajá `Screensun.zip`.
    Para un build de prueba de un PR: **Actions › mac › el run** › artefacto **Screensun** (viene un zip dentro de otro).
