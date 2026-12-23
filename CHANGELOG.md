@@ -5,6 +5,10 @@ Dates are when the version was published. See also the [releases](https://github
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.1.0 (not published yet)
+
 ### New
 - Welcome window on first launch: what the app does, location (explained before macOS asks), lock screen,
   open at login and the screen saver, and where the menu bar icon is. It opens again from the menu (#7, #31).
@@ -26,6 +30,7 @@ Dates are when the version was published. See also the [releases](https://github
 - Automated tests on GitHub's Macs: macOS 15 and 26 on Apple silicon and macOS 15 on Intel (#27, #28).
 - Those tests run only when asked: the `qa` or `qa-all` label on a PR, Run workflow, or a release (#36, #37).
 - Release titles read "Screensun X.Y.Z"; CI actions moved to their Node 24 versions (#25).
+- The build is still ad-hoc signed and not notarized (#4 is on hold), so the first launch needs right-click > Open.
 
 ## 1.0.0 (2026-12-12)
 
