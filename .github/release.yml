@@ -1,0 +1,16 @@
+# Release notes that GitHub drafts when you press "Generate release notes" on a new release (#25).
+# Grouped by the type labels the issues and PRs already use.
+changelog:
+  exclude:
+    labels: [qa, qa-all]
+  categories:
+    - title: New
+      labels: ["type: feature"]
+    - title: Better
+      labels: ["type: improvement"]
+    - title: Fixed
+      labels: ["type: bug"]
+    - title: Behind the scenes
+      labels: ["type: chore", "type: research"]
+    - title: Other changes
+      labels: ["*"]

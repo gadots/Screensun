@@ -17,3 +17,20 @@ Abrilo directo en el navegador: `open web/index.html`.
 ## App de Mac
 
 `mac/` tiene la app de barra de menú (fondo vivo en todas las pantallas, salvapantallas, pantalla de bloqueo, ubicación automática y ahorro de batería). Usa este mismo `web/index.html` en modo `?mode=wallpaper`. Instrucciones para compilar en [`mac/README.md`](mac/README.md).
+
+## In English
+
+Screensun is a live desktop wallpaper for the Mac: sunlight through a window falling on a wall, following the
+real position of the sun where you are. It also gives you a matching screen saver and lock screen picture.
+
+### Install
+
+1. On GitHub, open **Releases** and download `Screensun.zip` from the latest version.
+2. Unzip it and move `Screensun.app` to your **Applications** folder.
+3. The app isn't notarized by Apple yet, so the first time, right-click it and choose **Open**, then confirm.
+   If macOS still blocks it, go to **System Settings › Privacy & Security** and choose **Open Anyway**.
+4. Screensun lives in the menu bar (the window of light at the top right). From there you pick a scene and a
+   place, pause it, use it on the lock screen and install the screen saver.
+
+Requires macOS 13 or later, on Apple silicon or Intel. To build it yourself, see [`mac/README.md`](mac/README.md)
+(in Spanish). What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).

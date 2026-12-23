@@ -32,11 +32,20 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+
+      # Keep Homebrew's download between runs, and skip its slow self-update (#25).
+      - uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/Homebrew/downloads
+          key: brew-xcodegen-${{ runner.os }}-${{ runner.arch }}-v1
 
       - name: Generate the Xcode project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
-          brew install xcodegen
+          command -v xcodegen >/dev/null || brew install xcodegen
           cd mac && xcodegen generate
 
       - name: Build (ad-hoc signed)
@@ -89,13 +98,13 @@ jobs:
         run: |
           ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Screensun
           path: Screensun.zip
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: diagnostics
@@ -116,9 +125,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: Screensun
 
@@ -401,7 +410,7 @@ jobs:
           cat results.md >> "$GITHUB_STEP_SUMMARY"
           cat results.md
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: qa-${{ matrix.runner }}
@@ -421,7 +430,7 @@ jobs:
     needs: [build, smoke]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: Screensun
       - name: Attach to the release

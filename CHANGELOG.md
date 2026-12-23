@@ -1,0 +1,36 @@
+# Changelog
+
+What changed in each Screensun version for Mac. The newest is first.
+Dates are when the version was published. See also the [releases](https://github.com/gadots/Screensun/releases).
+
+## Unreleased
+
+### New
+- Welcome window on first launch: what the app does, location (explained before macOS asks), lock screen,
+  open at login and the screen saver, and where the menu bar icon is. It opens again from the menu (#7, #31).
+- App icon, menu bar icon and screen saver thumbnail: sunlight through an arched window on a warm wall (#8, #35).
+
+### Better
+- The desktop picture is only replaced for the lock screen after you turn that option on, and your own picture
+  comes back when you turn it off or quit, even after a crash (#5, #30).
+- The scene stops drawing while a full-screen app covers the desktop, draws at 4 fps behind a maximized window,
+  and at 8 fps when the Mac is hot (#11, #32).
+- When location access is denied, the Place menu says so, uses the city you chose before or the one for your
+  time zone, and opens System Settings to allow it. Allowing it later works without restarting (#12, #34).
+
+### Fixed
+- Macs without WebGL (some virtual machines and remote sessions) show a still version of the scene instead of
+  an error message, and the menu says "Modo simple" (#29, #33).
+
+### Behind the scenes
+- Automated tests on GitHub's Macs: macOS 15 and 26 on Apple silicon and macOS 15 on Intel (#27, #28).
+- Those tests run only when asked: the `qa` or `qa-all` label on a PR, Run workflow, or a release (#36, #37).
+- Release titles read "Screensun X.Y.Z"; CI actions moved to their Node 24 versions (#25).
+
+## 1.0.0 (2026-12-12)
+
+First release for Mac.
+
+- Animated desktop wallpaper that follows the sun's light through the day, on every display.
+- Lock screen image with the same scene.
+- Screen saver.
