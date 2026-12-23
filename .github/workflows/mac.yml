@@ -1,24 +1,34 @@
 name: mac
 
+# The Mac jobs use paid macOS minutes, so they run only when asked (#36):
+# - on a PR, add the label "qa" (one Mac) or "qa-all" (all three Macs); remove and add it again to re-run;
+# - Actions > mac > Run workflow, on any branch, with one Mac or all three;
+# - a published release always runs on all three Macs before the zip is attached.
 on:
-  push:
-    branches: [main]
-    paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
   pull_request:
-    paths: ["mac/**", "web/**", ".github/workflows/mac.yml"]
+    types: [labeled]
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      macs:
+        description: Which Macs to test on
+        type: choice
+        options: [one Mac (macos-15), all 3 Macs]
+        default: one Mac (macos-15)
 
 permissions:
   contents: write   # to attach the app to a release
 
 concurrency:
-  group: mac-${{ github.ref }}
+  # The label is in the group so that adding some other label to a PR doesn't cancel a test run.
+  group: mac-${{ github.ref }}-${{ github.event.label.name || 'run' }}
   cancel-in-progress: true
 
 jobs:
   build:
+    # On a PR, only the "qa" and "qa-all" labels start a run; any other label does nothing.
+    if: github.event_name != 'pull_request' || github.event.label.name == 'qa' || github.event.label.name == 'qa-all'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -101,7 +111,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-26, macos-15-intel]
+        # One Mac for a quick check; all three for "qa-all", "all 3 Macs" and every release.
+        runner: ${{ fromJSON((github.event_name == 'release' || github.event.label.name == 'qa-all' || inputs.macs == 'all 3 Macs') && '["macos-15","macos-26","macos-15-intel"]' || '["macos-15"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
