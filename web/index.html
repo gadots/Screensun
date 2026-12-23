@@ -236,6 +236,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+// ---- sun-math:start (web/tests/sun.test.mjs runs this block on its own; keep it free of the page) ----
 /* ---------- Sun position (algorithm from SunCalc, BSD-2, V. Agafonkin) ---------- */
 const dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, obl = rad * 23.4397;
 const toDays = d => d / dayMs - 0.5 + J1970 - J2000;
@@ -272,6 +273,31 @@ function msFromLocal(y, m, d, minutes, tz) {
   t = guess - offsetMin(t, tz) * 60000;
   return t;
 }
+
+/* ---------- Sunrise and sunset ---------- */
+// Altitude every 10 min of the local day, and sunrise/sunset in local minutes (null when the sun
+// doesn't cross the horizon that day: polar night or midnight sun). -0.833° allows for refraction.
+const SUN_H0 = -0.833;
+function sunDay(y, m, d, lat, lon, tz) {
+  const at = mins => msFromLocal(y, m, d, mins, tz);
+  const alts = [];
+  for (let mm = 0; mm <= 1440; mm += 10) alts.push(sunPosition(at(mm), lat, lon).alt);
+  const cross = (i, rising) => {
+    let lo = i * 10, hi = (i + 1) * 10;
+    for (let k = 0; k < 14; k++) {
+      const mid = (lo + hi) / 2, a = sunPosition(at(mid), lat, lon).alt;
+      if ((a > SUN_H0) === rising) hi = mid; else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  let rise = null, set = null;
+  for (let i = 0; i < alts.length - 1; i++) {
+    if (alts[i] <= SUN_H0 && alts[i + 1] > SUN_H0 && rise === null) rise = cross(i, true);
+    if (alts[i] > SUN_H0 && alts[i + 1] <= SUN_H0 && set === null) set = cross(i, false);
+  }
+  return { alts, rise, set };
+}
+// ---- sun-math:end ----
 const pad = n => String(n).padStart(2, "0");
 const hhmm = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return pad(Math.floor(mins / 60)) + ":" + pad(mins % 60); };
 
@@ -840,23 +866,7 @@ function computeDay(nowMs) {
   const p = partsIn(nowMs, tz);
   const key = [p.y, p.m, p.d, lat, lon, tz].join("|");
   if (day && day.key === key) return day;
-  const at = mins => msFromLocal(p.y, p.m, p.d, mins, tz);
-  const alts = [];
-  for (let mm = 0; mm <= 1440; mm += 10) alts.push(sunPosition(at(mm), lat, lon).alt);
-  const H0 = -0.833;
-  const cross = (i, rising) => {
-    let lo = i * 10, hi = (i + 1) * 10;
-    for (let k = 0; k < 14; k++) {
-      const mid = (lo + hi) / 2, a = sunPosition(at(mid), lat, lon).alt;
-      if ((a > H0) === rising) hi = mid; else lo = mid;
-    }
-    return (lo + hi) / 2;
-  };
-  let rise = null, set = null;
-  for (let i = 0; i < alts.length - 1; i++) {
-    if (alts[i] <= H0 && alts[i + 1] > H0 && rise === null) rise = cross(i, true);
-    if (alts[i] > H0 && alts[i + 1] <= H0 && set === null) set = cross(i, false);
-  }
+  const { alts, rise, set } = sunDay(p.y, p.m, p.d, lat, lon, tz);
   const stops = [];
   for (let i = 0; i < alts.length; i += 3) {
     const a = alts[i];
