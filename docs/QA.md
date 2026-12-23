@@ -2,6 +2,18 @@
 
 Two parts: what CI checks on every change, and what still needs a person on a real Mac before a release.
 
+## Unit tests (every PR, on Linux)
+
+`.github/workflows/web.yml` runs `node --test web/tests/*.test.mjs` on every PR that touches `web/` or
+`mac/Shared/Catalog.swift`, and on pushes to `main`. It uses Linux minutes, not macOS ones (#15).
+
+| Test | What it checks |
+|---|---|
+| `sun.test.mjs` | Sunrise and sunset from the page's sun math (the block between the `sun-math` markers in `web/index.html`) match NOAA's sunrise equation within 4 minutes, for 7 cities (both hemispheres and the equator) on both equinoxes and solstices; polar night and midnight sun in Tromsø; noon altitude; the sun due north at noon in Buenos Aires and due south in Madrid; sunrise moving by an hour on daylight saving days |
+| `catalog.test.mjs` | The scenes (ids, names, order) and the cities (names, coordinates, time zones) in `mac/Shared/Catalog.swift` match `SCENES` and `PLACES` in `web/index.html`, and the app's default scene exists on the page |
+
+Run them locally with `node --test web/tests/*.test.mjs` (Node 20 or later, no install).
+
 ## Automated (on demand, and on every release)
 
 GitHub's Macs use paid minutes on a private repo, so the Mac jobs run only when asked (#36):
