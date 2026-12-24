@@ -268,6 +268,31 @@ jobs:
           if [ "$n" -eq 0 ]; then echo "| No welcome after it was seen | ✅ |" >> results.md
           else echo "| No welcome after it was seen | ❌ shown again |" >> results.md; exit 1; fi
 
+      - name: Settings window
+        run: |
+          # #14: the settings window opens with its own previews and leaves the desktop scene as it was.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          : > "$status" 2>/dev/null || true
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugShowSettings YES
+          sleep 15
+          n=$(swift mac/ci/settings.swift)
+          screencapture -x settings.png || true
+          if [ "$n" -ge 1 ] && has "settings shown"; then row "Settings window opens" "✅"
+          else row "Settings window opens" "❌ windows: $n, log: $(tr '\n' ' ' < "$status")"; fail=1; fi
+          preview=$(grep -oE 'settings preview drawing (with WebGL|the simple scene \([^)]*\))' "$status" | head -n 1)
+          if [ -n "$preview" ]; then row "Settings preview" "✅ ${preview#settings preview }"
+          else row "Settings preview" "❌ the preview never drew"; fail=1; fi
+          # Eight more scenes must not take WebGL away from the desktop (WebKit limits WebGL contexts).
+          if grep -q "drawing with WebGL" "$status" && grep -qE "^[0-9.]+ display .* drawing the simple scene" "$status"; then
+            row "Desktop keeps WebGL with settings open" "❌ the desktop fell back to the simple scene"; fail=1
+          else row "Desktop keeps WebGL with settings open" "✅"; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          [ $fail -eq 0 ] || { echo "::error title=Settings window (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Stops drawing when the desktop is covered
         run: |
           # #11: a full-screen app pauses the scene, a maximized window slows it, and it comes back after.
@@ -418,6 +443,7 @@ jobs:
             desktop.png
             lockscreen.jpg
             welcome.png
+            settings.png
             saver.png
             simple.png
             simple-lockscreen.jpg

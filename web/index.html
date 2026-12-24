@@ -1081,6 +1081,10 @@ function render(now) {
   const shown = Math.floor(mins);
   if (shown !== lastUiMin) {
     lastUiMin = shown;
+    // The settings window's time slider follows the preview (#14).
+    if (EMBED === "preview") {
+      try { window.webkit.messageHandlers.screensun.postMessage({ time: mins, rise: d.rise, set: d.set, mode: state.mode }); } catch (e) { /* not in the app */ }
+    }
     $("clock").textContent = hhmm(shown);
     $("bubble").textContent = hhmm(shown);
     if (document.activeElement !== range || state.mode !== "manual") range.value = String(shown);
@@ -1139,6 +1143,13 @@ window.screensun = {
   setPaused(p) { if (paused && !p) { camX = camY = null; lastUiMin = -1; } paused = !!p; },
   setFps(f) { targetFps = Math.min(60, Math.max(1, +f || 30)); },
   setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
+  // The whole day in 20 seconds, from the time shown now (the settings window's "Ver el día", #14).
+  playDay(on) {
+    if (!on) { if (state.mode === "play") setMode("manual"); return; }
+    state.playFrom = state.mode === "manual" ? state.manualMin : currentMinutes(Date.now());
+    state.playStart = performance.now();
+    setMode("play");
+  },
   scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
   // Draws one frame right now (even while paused) and returns it as a JPEG data URL, for the lock screen.
   capture() {

@@ -19,6 +19,18 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     private(set) var renderer: Renderer = .webgl
     var onRendererChange: ((Renderer, String) -> Void)?
 
+    /// What a preview shows, sent by the page each time the shown minute changes (#14).
+    struct TimeReport {
+        /// Minutes after local midnight.
+        var minutes: Double
+        var sunrise: Double?
+        var sunset: Double?
+        /// The page is playing the whole day.
+        var isPlaying: Bool
+    }
+    /// Only `.preview` pages report their time.
+    var onTimeChange: ((TimeReport) -> Void)?
+
     private var isLoaded = false
     private var pendingScripts: [String] = []
 
@@ -86,6 +98,8 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     func setTime(_ minutes: Double?) {
         if let minutes { call("setTime", minutes) } else { call("setTime", NSNull()) }
     }
+    /// Play the whole day in 20 seconds from the time shown, or stop where it is.
+    func playDay(_ on: Bool) { call("playDay", on) }
 
     /// One frame of the scene as JPEG data, drawn by the page itself (a WebGL canvas can come out
     /// empty in a WKWebView snapshot). Falls back to a WebKit snapshot if the page cannot answer.
@@ -126,8 +140,15 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     // MARK: Messages from the page
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
-              let name = body["renderer"] as? String, let renderer = Renderer(rawValue: name) else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        if let minutes = (body["time"] as? NSNumber)?.doubleValue {
+            onTimeChange?(TimeReport(minutes: minutes,
+                                     sunrise: (body["rise"] as? NSNumber)?.doubleValue,
+                                     sunset: (body["set"] as? NSNumber)?.doubleValue,
+                                     isPlaying: body["mode"] as? String == "play"))
+            return
+        }
+        guard let name = body["renderer"] as? String, let renderer = Renderer(rawValue: name) else { return }
         self.renderer = renderer
         onRendererChange?(renderer, body["reason"] as? String ?? "")
     }

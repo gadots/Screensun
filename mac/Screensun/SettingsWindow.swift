@@ -1,0 +1,476 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+/// The settings window (#14), opened from the menu ("Ajustes…", ⌘,).
+/// Its scene previews are its own web views: moving the time or trying a scene never touches the
+/// desktop, and everything goes back to live when the window closes, because the previews close with it.
+final class SettingsWindowController: NSObject, NSWindowDelegate {
+    struct Actions {
+        var chooseScene: (String) -> Void
+        var chooseAutomaticPlace: () -> Void
+        var useCity: (Place) -> Void
+        var openLocationSettings: () -> Void
+        /// Asks first when turning it on (#5).
+        var setLockScreen: (Bool) -> Void
+        var installScreenSaver: () -> Void
+        var showWelcome: () -> Void
+    }
+
+    static let size = NSSize(width: 720, height: 700)
+
+    private let settings: Settings
+    private let actions: Actions
+    private var window: NSWindow?
+    private var model: SettingsModel?
+
+    init(settings: Settings, actions: Actions) {
+        self.settings = settings
+        self.actions = actions
+    }
+
+    func show() {
+        if let window {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        let model = SettingsModel(settings: settings, actions: actions)
+        let window = KeyClosingWindow(contentRect: NSRect(origin: .zero, size: Self.size),
+                                      styleMask: [.titled, .closable, .miniaturizable],
+                                      backing: .buffered, defer: false)
+        window.title = "Ajustes de Screensun"
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: SettingsView(model: model))
+        window.setContentSize(Self.size)
+        window.center()
+        window.delegate = self
+        self.window = window
+        self.model = model
+        StatusLog.note("settings shown")
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        // Drop the previews, so they stop drawing and free their memory.
+        window?.contentView = nil
+        model?.stop()
+        window = nil
+        model = nil
+        StatusLog.note("settings closed")
+    }
+}
+
+// MARK: - Model
+
+final class SettingsModel: ObservableObject {
+    enum Tab: Hashable { case scenes, general, about }
+
+    @Published var tab: Tab = .scenes
+
+    /// The scene in the big preview. It goes on the desktop only with "Usar esta escena".
+    @Published var previewSceneID: String
+    @Published private(set) var desktopSceneID: String
+
+    // Time of the previews, in minutes after local midnight.
+    @Published var minutes: Double = 0
+    @Published private(set) var isLive = true
+    @Published private(set) var isPlaying = false
+    @Published private(set) var sunrise: Double?
+    @Published private(set) var sunset: Double?
+    /// The big preview has said what time it shows at least once.
+    @Published private(set) var hasTime = false
+
+    // General
+    /// -1 is "Automática", otherwise an index in Catalog.places.
+    @Published private(set) var placeIndex: Int = -1
+    @Published private(set) var placeName = ""
+    @Published private(set) var placeNote: String?
+    @Published private(set) var needsLocationPermission = false
+    @Published private(set) var isPaused = false
+    @Published private(set) var lockScreenOn = false
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published var loginError: String?
+
+    let settings: Settings
+    let actions: SettingsWindowController.Actions
+    let preview: SceneWebView
+    let thumbnails: [String: SceneWebView]
+    private var observer: NSObjectProtocol?
+    private var thumbnailMinute = -1
+
+    static let previewSize = NSSize(width: 672, height: 260)
+    static let thumbnailSize = NSSize(width: 156, height: 80)
+
+    init(settings: Settings, actions: SettingsWindowController.Actions) {
+        self.settings = settings
+        self.actions = actions
+        previewSceneID = settings.sceneID
+        desktopSceneID = settings.sceneID
+        let place = settings.effectivePlace
+        preview = SceneWebView(frame: NSRect(origin: .zero, size: Self.previewSize), mode: .preview,
+                               sceneID: settings.sceneID, place: place, fps: 30, bundle: .main)
+        // Small and slow: they only need to show what each scene looks like at the chosen time.
+        var thumbnails: [String: SceneWebView] = [:]
+        for scene in Catalog.scenes {
+            thumbnails[scene.id] = SceneWebView(frame: NSRect(origin: .zero, size: Self.thumbnailSize), mode: .preview,
+                                                sceneID: scene.id, place: place, fps: 2, bundle: .main)
+        }
+        self.thumbnails = thumbnails
+        for view in [preview] + Array(thumbnails.values) { view.setAccessibilityElement(false) }
+
+        // Until the preview reports its time, show the clock time at that place.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: place.timeZone) ?? Settings.timeZone
+        let now = calendar.dateComponents([.hour, .minute], from: Date())
+        minutes = Double((now.hour ?? 0) * 60 + (now.minute ?? 0))
+
+        preview.onRendererChange = { renderer, reason in
+            StatusLog.note(renderer == .flat ? "settings preview drawing the simple scene (\(reason))"
+                                             : "settings preview drawing with WebGL")
+        }
+        preview.onTimeChange = { [weak self] report in self?.previewReported(report) }
+
+        readSettings()
+        observer = NotificationCenter.default.addObserver(forName: Settings.didChange, object: settings, queue: .main) { [weak self] _ in
+            self?.readSettings()
+        }
+    }
+
+    func stop() {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+        preview.onTimeChange = nil
+        for view in [preview] + Array(thumbnails.values) { view.setPaused(true) }
+    }
+
+    private var allPreviews: [SceneWebView] { [preview] + Array(thumbnails.values) }
+
+    // MARK: Scenes
+
+    func showInPreview(_ id: String) {
+        previewSceneID = id
+        preview.setScene(id)
+    }
+
+    func useScene() {
+        actions.chooseScene(previewSceneID)
+    }
+
+    var previewSceneName: String { Catalog.scene(id: previewSceneID).name }
+    var desktopSceneName: String { Catalog.scene(id: desktopSceneID).name }
+
+    // MARK: Time
+
+    /// The slider moved: every preview shows that time, and stays there until "Ahora".
+    func scrub(to minutes: Double) {
+        self.minutes = minutes
+        isLive = false
+        isPlaying = false
+        for view in allPreviews { view.setTime(minutes) }
+        thumbnailMinute = Int(minutes)
+    }
+
+    func goLive() {
+        isLive = true
+        isPlaying = false
+        for view in allPreviews { view.setTime(nil) }
+        thumbnailMinute = -1
+    }
+
+    func togglePlay() {
+        if isPlaying {
+            preview.playDay(false)
+            isPlaying = false
+            isLive = false
+            for view in thumbnails.values { view.setTime(minutes) }
+        } else {
+            preview.playDay(true)
+            isPlaying = true
+            isLive = false
+        }
+    }
+
+    private func previewReported(_ report: SceneWebView.TimeReport) {
+        minutes = report.minutes
+        hasTime = true
+        sunrise = report.sunrise
+        sunset = report.sunset
+        // While the day plays, the small previews follow every 20 minutes of scene time.
+        if report.isPlaying {
+            let step = Int(report.minutes) / 20
+            if step != thumbnailMinute / 20 || thumbnailMinute < 0 {
+                thumbnailMinute = step * 20
+                for view in thumbnails.values { view.setTime(Double(thumbnailMinute)) }
+            }
+        }
+    }
+
+    var timeLabel: String { Self.hhmm(minutes) }
+
+    var modeLabel: String {
+        if isPlaying { return "Día acelerado" }
+        return isLive ? "En vivo" : "Vista previa"
+    }
+
+    static func hhmm(_ minutes: Double) -> String {
+        let m = Int(minutes.rounded(.down)) % 1440
+        return String(format: "%02d:%02d", m / 60, m % 60)
+    }
+
+    // MARK: General
+
+    private func readSettings() {
+        desktopSceneID = settings.sceneID
+        let current = settings.currentPlace
+        needsLocationPermission = settings.locationNeedsPermission
+        if settings.usesAutomaticLocation {
+            placeIndex = -1
+        } else {
+            placeIndex = settings.manualPlace.flatMap { Catalog.places.firstIndex(of: $0) } ?? -1
+        }
+        placeName = current.place.name
+        if needsLocationPermission {
+            placeNote = current.source == .chosen
+                ? "Falta el permiso de ubicación. Mientras tanto uso \(current.place.name), la ciudad que elegiste."
+                : "Falta el permiso de ubicación. Mientras tanto uso \(current.place.name), por tu zona horaria."
+        } else if settings.usesAutomaticLocation, current.source == .location {
+            placeNote = "La luz sigue al sol de \(current.place.name)."
+        } else if current.source == .timeZone {
+            placeNote = "Uso \(current.place.name), por tu zona horaria."
+        } else {
+            placeNote = nil
+        }
+        isPaused = settings.isPaused
+        lockScreenOn = settings.updatesLockScreen
+        for view in allPreviews { view.setPlace(current.place) }
+    }
+
+    func choosePlace(index: Int) {
+        if index < 0 {
+            actions.chooseAutomaticPlace()
+        } else if Catalog.places.indices.contains(index) {
+            actions.useCity(Catalog.places[index])
+        }
+        readSettings()
+    }
+
+    func setPaused(_ paused: Bool) { settings.isPaused = paused }
+
+    func setLockScreen(_ on: Bool) {
+        actions.setLockScreen(on)
+        // The user may have cancelled the question.
+        lockScreenOn = settings.updatesLockScreen
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginError = nil
+        } catch {
+            loginError = error.localizedDescription
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    // MARK: About
+
+    var version: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let short = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "Versión \(short) (build \(build))"
+    }
+
+    func open(_ address: String) {
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
+    }
+}
+
+// MARK: - Views
+
+struct SettingsView: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        TabView(selection: $model.tab) {
+            ScenesTab(model: model)
+                .tabItem { Text("Escenas") }
+                .tag(SettingsModel.Tab.scenes)
+            GeneralTab(model: model)
+                .tabItem { Text("General") }
+                .tag(SettingsModel.Tab.general)
+            AboutTab(model: model)
+                .tabItem { Text("Acerca de") }
+                .tag(SettingsModel.Tab.about)
+        }
+        .padding(12)
+        .frame(width: SettingsWindowController.size.width, height: SettingsWindowController.size.height)
+    }
+}
+
+private struct ScenesTab: View {
+    @ObservedObject var model: SettingsModel
+    private let columns = Array(repeating: GridItem(.fixed(SettingsModel.thumbnailSize.width), spacing: 10), count: 4)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SceneView(view: model.preview)
+                .frame(width: SettingsModel.previewSize.width, height: SettingsModel.previewSize.height)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(alignment: .bottomLeading) {
+                    Text("\(model.previewSceneName) · \(model.timeLabel) · \(model.modeLabel)")
+                        .font(.callout.weight(.medium))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(10)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Vista previa: \(model.previewSceneName) a las \(model.timeLabel)")
+
+            timeRow
+
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+                ForEach(Catalog.scenes, id: \.id) { scene in
+                    thumbnail(scene)
+                }
+            }
+
+            HStack {
+                Text("En el escritorio: \(model.desktopSceneName)")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Usar esta escena") { model.useScene() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(model.previewSceneID == model.desktopSceneID)
+            }
+        }
+        .padding(12)
+    }
+
+    private var timeRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Slider(value: Binding(get: { model.minutes }, set: { model.scrub(to: $0) }), in: 0...1439)
+                    .accessibilityLabel("Hora de la vista previa")
+                    .accessibilityValue(model.timeLabel)
+                Button("Ahora") { model.goLive() }
+                    .disabled(model.isLive)
+                Button(model.isPlaying ? "Parar" : "Ver el día") { model.togglePlay() }
+            }
+            HStack(spacing: 14) {
+                if let rise = model.sunrise { Text("Sale el sol \(SettingsModel.hhmm(rise))") }
+                if let set = model.sunset { Text("Se pone \(SettingsModel.hhmm(set))") }
+                if model.hasTime && model.sunrise == nil && model.sunset == nil {
+                    Text("Hoy el sol no sale ni se pone en \(model.placeName)")
+                }
+                Spacer()
+                Text("Mover la hora no cambia tu escritorio.")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func thumbnail(_ scene: SceneInfo) -> some View {
+        let selected = scene.id == model.previewSceneID
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .topTrailing) {
+                if let view = model.thumbnails[scene.id] {
+                    SceneView(view: view)
+                        .frame(width: SettingsModel.thumbnailSize.width, height: SettingsModel.thumbnailSize.height)
+                }
+                if scene.id == model.desktopSceneID {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.white, Color.accentColor)
+                        .padding(5)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(selected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: selected ? 3 : 1))
+            Text(scene.name)
+                .font(.callout)
+        }
+        // The scene views ignore clicks, so the whole tile takes them.
+        .contentShape(Rectangle())
+        .onTapGesture { model.showInPreview(scene.id) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(scene.name + (scene.id == model.desktopSceneID ? ", en el escritorio" : ""))
+        .accessibilityAddTraits(selected ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
+        .accessibilityAction { model.showInPreview(scene.id) }
+    }
+}
+
+private struct GeneralTab: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Lugar", selection: Binding(get: { model.placeIndex }, set: { model.choosePlace(index: $0) })) {
+                    Text("Automática").tag(-1)
+                    Divider()
+                    ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].name).tag($0) }
+                }
+                if let note = model.placeNote {
+                    Text(note).font(.callout).foregroundStyle(.secondary)
+                }
+                if model.needsLocationPermission {
+                    Button("Permitir la ubicación en Ajustes del Sistema…") { model.actions.openLocationSettings() }
+                }
+            }
+            Section {
+                Toggle("Pausar la animación", isOn: Binding(get: { model.isPaused }, set: { model.setPaused($0) }))
+                Toggle("Usar en la pantalla de bloqueo", isOn: Binding(get: { model.lockScreenOn }, set: { model.setLockScreen($0) }))
+                Text("Pone una imagen fija de la escena como fondo de escritorio, que macOS muestra al bloquear. "
+                     + "Tu fondo vuelve cuando la apagás o cerrás Screensun.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Abrir Screensun al iniciar sesión", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                if let error = model.loginError {
+                    Text("No se pudo cambiar: \(error)").font(.callout).foregroundStyle(.red)
+                }
+            }
+            Section {
+                HStack {
+                    Button("Instalar salvapantallas…") { model.actions.installScreenSaver() }
+                    Button("Ver la bienvenida…") { model.actions.showWelcome() }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AboutTab: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
+                .accessibilityHidden(true)
+            Text("Screensun").font(.title.weight(.semibold))
+            Text(model.version)
+                .textSelection(.enabled)
+                .foregroundStyle(.secondary)
+            Text("La luz del sol real en tu escritorio.")
+            HStack {
+                Button("Notas de la versión") { model.open("https://github.com/gadots/Screensun/releases") }
+                Button("Enviar comentarios") { model.open("https://github.com/gadots/Screensun/issues/new") }
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Puts one of the model's scene views in the SwiftUI layout.
+private struct SceneView: NSViewRepresentable {
+    let view: SceneWebView
+    func makeNSView(context: Context) -> SceneWebView { view }
+    func updateNSView(_ nsView: SceneWebView, context: Context) {}
+}

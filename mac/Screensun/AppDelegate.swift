@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarController?
     private var termSource: DispatchSourceSignal?
     private var welcome: WelcomeWindowController?
+    private var settingsWindow: SettingsWindowController?
 
     private var locationExplained = false
     private var notedPlace = ""
@@ -24,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             restoreWallpapers: { [weak self] in self?.lockScreen.restoreOriginals() },
             picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
             showWelcome: { [weak self] in self?.welcome?.show() },
+            showSettings: { [weak self] in self?.settingsWindow?.show() },
             drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false }
         ))
 
@@ -37,6 +39,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
             installScreenSaver: { [weak self] in self?.menuBar?.installScreenSaver() },
             highlightMenuBarIcon: { [weak self] in self?.menuBar?.highlightIcon() }
+        ))
+
+        settingsWindow = SettingsWindowController(settings: settings, actions: .init(
+            chooseScene: { [weak self] id in self?.menuBar?.chooseScene(id: id) },
+            chooseAutomaticPlace: { [weak self] in self?.menuBar?.chooseAutomaticPlace() },
+            useCity: { [weak self] place in self?.menuBar?.useCity(place) },
+            openLocationSettings: { [weak self] in self?.menuBar?.openLocationSettings() },
+            setLockScreen: { [weak self] on in self?.menuBar?.setLockScreen(on) },
+            installScreenSaver: { [weak self] in self?.menuBar?.installScreenSaver() },
+            showWelcome: { [weak self] in self?.welcome?.show() }
         ))
 
         location.onUpdate = { [weak self] place in
@@ -81,6 +93,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !settings.hasSeenWelcome {
             // Let the wallpaper windows appear first.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.welcome?.show() }
+        } else if UserDefaults.standard.bool(forKey: "debugShowSettings") {
+            // `-debugShowSettings YES` opens the settings window at launch, for the automated tests (#14).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.settingsWindow?.show() }
         }
     }
 
@@ -91,6 +106,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         location.refresh()
+        // Opening Screensun again from Finder or Spotlight shows its settings, like other menu bar apps (#14).
+        settingsWindow?.show()
         return false
     }
 
