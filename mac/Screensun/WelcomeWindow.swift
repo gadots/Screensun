@@ -274,7 +274,8 @@ struct SceneBackground: NSViewRepresentable {
     func updateNSView(_ nsView: SceneWebView, context: Context) {}
 }
 
-/// Esc and Command-W close the welcome and the settings window (the app has no main menu to provide them).
+/// Esc and Command-W close the welcome, the settings window and the city search (the app has no main menu
+/// to provide them).
 final class KeyClosingWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) { close() }
 

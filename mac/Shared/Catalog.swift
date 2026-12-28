@@ -12,6 +12,12 @@ struct Place: Codable, Equatable {
     var latitude: Double
     var longitude: Double
     var timeZone: String
+    /// Region and country of a city found by search ("Santa Fe, Argentina"), to tell apart cities with the
+    /// same name (#16). Nil for the listed cities and the Mac's location.
+    var region: String? = nil
+
+    /// The name with its region, for menus and lists.
+    var label: String { region.map { "\(name), \($0)" } ?? name }
 }
 
 enum Catalog {
@@ -53,5 +59,13 @@ enum Catalog {
 
     static func scene(id: String) -> SceneInfo {
         scenes.first { $0.id == id } ?? scenes.first { $0.id == defaultSceneID }!
+    }
+}
+
+extension Place {
+    /// Two searches for the same city can give slightly different coordinates.
+    func isSameCity(as other: Place) -> Bool {
+        name == other.name && region == other.region
+            && abs(latitude - other.latitude) < 0.05 && abs(longitude - other.longitude) < 0.05
     }
 }

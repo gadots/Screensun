@@ -10,6 +10,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         var chooseScene: (String) -> Void
         var chooseAutomaticPlace: () -> Void
         var useCity: (Place) -> Void
+        /// Opens the city search window (#16).
+        var searchCity: () -> Void
         var openLocationSettings: () -> Void
         /// Asks first when turning it on (#5).
         var setLockScreen: (Bool) -> Void
@@ -83,8 +85,11 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var hasTime = false
 
     // General
-    /// -1 is "Automática", otherwise an index in Catalog.places.
+    /// -1 is "Automática", 0 and up an index in Catalog.places, -2 and down a city in recentPlaces
+    /// (-2 is the first one).
     @Published private(set) var placeIndex: Int = -1
+    /// Cities found by search (#16), newest first, as in the Place menu.
+    @Published private(set) var recentPlaces: [Place] = []
     @Published private(set) var placeName = ""
     @Published private(set) var placeNote: String?
     @Published private(set) var needsLocationPermission = false
@@ -225,20 +230,30 @@ final class SettingsModel: ObservableObject {
         desktopSceneID = settings.sceneID
         let current = settings.currentPlace
         needsLocationPermission = settings.locationNeedsPermission
+        let manual = settings.manualPlace
+        var recents = settings.recentPlaces
+        if let manual, !Catalog.places.contains(manual), !recents.contains(where: { $0.isSameCity(as: manual) }) {
+            recents.insert(manual, at: 0)
+        }
+        recentPlaces = recents
         if settings.usesAutomaticLocation {
             placeIndex = -1
+        } else if let manual, let index = Catalog.places.firstIndex(of: manual) {
+            placeIndex = index
+        } else if let manual, let index = recents.firstIndex(where: { $0.isSameCity(as: manual) }) {
+            placeIndex = -2 - index
         } else {
-            placeIndex = settings.manualPlace.flatMap { Catalog.places.firstIndex(of: $0) } ?? -1
+            placeIndex = -1
         }
-        placeName = current.place.name
+        placeName = current.place.label
         if needsLocationPermission {
             placeNote = current.source == .chosen
-                ? "Falta el permiso de ubicación. Mientras tanto uso \(current.place.name), la ciudad que elegiste."
-                : "Falta el permiso de ubicación. Mientras tanto uso \(current.place.name), por tu zona horaria."
+                ? "Falta el permiso de ubicación. Mientras tanto uso \(current.place.label), la ciudad que elegiste."
+                : "Falta el permiso de ubicación. Mientras tanto uso \(current.place.label), por tu zona horaria."
         } else if settings.usesAutomaticLocation, current.source == .location {
-            placeNote = "La luz sigue al sol de \(current.place.name)."
+            placeNote = "La luz sigue al sol de \(current.place.label)."
         } else if current.source == .timeZone {
-            placeNote = "Uso \(current.place.name), por tu zona horaria."
+            placeNote = "Uso \(current.place.label), por tu zona horaria."
         } else {
             placeNote = nil
         }
@@ -252,6 +267,8 @@ final class SettingsModel: ObservableObject {
             actions.chooseAutomaticPlace()
         } else if Catalog.places.indices.contains(index) {
             actions.useCity(Catalog.places[index])
+        } else if recentPlaces.indices.contains(-2 - index) {
+            actions.useCity(recentPlaces[-2 - index])
         }
         readSettings()
     }
@@ -411,9 +428,14 @@ private struct GeneralTab: View {
             Section {
                 Picker("Lugar", selection: Binding(get: { model.placeIndex }, set: { model.choosePlace(index: $0) })) {
                     Text("Automática").tag(-1)
+                    if !model.recentPlaces.isEmpty {
+                        Divider()
+                        ForEach(model.recentPlaces.indices, id: \.self) { Text(model.recentPlaces[$0].label).tag(-2 - $0) }
+                    }
                     Divider()
                     ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].name).tag($0) }
                 }
+                Button("Buscar ciudad…") { model.actions.searchCity() }
                 if let note = model.placeNote {
                     Text(note).font(.callout).foregroundStyle(.secondary)
                 }
