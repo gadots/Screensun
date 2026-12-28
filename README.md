@@ -28,8 +28,12 @@ real position of the sun where you are. It also gives you a matching screen save
 
 1. On GitHub, open **Releases** and download `Screensun.zip` from the latest version.
 2. Unzip it and move `Screensun.app` to your **Applications** folder.
-3. The app isn't notarized by Apple yet, so the first time, right-click it and choose **Open**, then confirm.
-   If macOS still blocks it, go to **System Settings › Privacy & Security** and choose **Open Anyway**.
+3. Apple hasn't checked the app yet (it isn't notarized), so the first time macOS asks for one extra permission:
+   - **macOS 15 or later:** open it once and click **Done**, then go to **System Settings › Privacy & Security**,
+     click **Open Anyway** under Security and confirm. Open it again and click **Open**.
+   - **macOS 13 or 14:** right-click it, choose **Open**, then click **Open**.
+
+   The same steps come in the zip, in `How to open Screensun.txt` and `Cómo abrir Screensun.txt`.
 4. Screensun lives in the menu bar (the window of light at the top right). From there you pick a scene and a
    place (your location, a listed city or any city with **Search City…**), pause it, use it on the lock screen
    and install the screen saver.

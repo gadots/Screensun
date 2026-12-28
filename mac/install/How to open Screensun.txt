@@ -1,0 +1,24 @@
+How to open Screensun for the first time
+========================================
+
+Apple hasn't checked Screensun yet, so the first time macOS asks you for one extra permission.
+You only do this once.
+
+Move Screensun.app to your Applications folder first.
+
+macOS 15 (Sequoia) or later
+1. Double-click Screensun. macOS says: Apple cannot check "Screensun" for malicious software.
+   Click Done.
+2. Open System Settings > Privacy & Security. Scroll down to Security, where it says
+   "Screensun" was blocked to protect your Mac, and click Open Anyway.
+   Confirm with your password or Touch ID.
+3. Double-click Screensun again and click Open.
+
+macOS 13 (Ventura) or 14 (Sonoma)
+1. In Applications, right-click Screensun and choose Open.
+2. macOS asks if you are sure you want to open it. Click Open.
+
+From then on Screensun opens like any other app. It lives in the menu bar, at the top right of
+the screen.
+
+Help and feedback: https://github.com/gadots/Screensun/issues
