@@ -1,0 +1,3 @@
+/* Spanish text for the location prompt (#19). */
+"NSLocationUsageDescription" = "Screensun usa tu ubicación aproximada para que la luz siga al sol real donde estás.";
+"NSLocationWhenInUseUsageDescription" = "Screensun usa tu ubicación aproximada para que la luz siga al sol real donde estás.";

@@ -6,6 +6,7 @@ options:
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 
 settings:
   base:
@@ -35,8 +36,11 @@ targets:
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.lifestyle
         NSHumanReadableCopyright: ""
-        NSLocationUsageDescription: Screensun usa tu ubicación aproximada para que la luz siga al sol real donde estás.
-        NSLocationWhenInUseUsageDescription: Screensun usa tu ubicación aproximada para que la luz siga al sol real donde estás.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, es]
+        # Spanish versions in Screensun/es.lproj/InfoPlist.strings (#19).
+        NSLocationUsageDescription: Screensun uses your approximate location so the light follows the real sun where you are.
+        NSLocationWhenInUseUsageDescription: Screensun uses your approximate location so the light follows the real sun where you are.
     entitlements:
       path: Screensun/Screensun.entitlements
       properties:
@@ -68,6 +72,8 @@ targets:
       path: Saver/Info.plist
       properties:
         CFBundleDisplayName: Screensun
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, es]
         NSPrincipalClass: ScreensunSaverView
     settings:
       base:

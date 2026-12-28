@@ -4,14 +4,17 @@ Two parts: what CI checks on every change, and what still needs a person on a re
 
 ## Unit tests (every PR, on Linux)
 
-`.github/workflows/web.yml` runs `node --test web/tests/*.test.mjs` on every PR that touches `web/` or
-`mac/Shared/Catalog.swift`, and on pushes to `main`. It uses Linux minutes, not macOS ones (#15).
+`.github/workflows/web.yml` runs `node --test web/tests/*.test.mjs` on every PR that touches `web/`, the
+Mac app's Swift code, its `.strings` files or `mac/project.yml`, and on pushes to `main`. It uses Linux minutes, not macOS ones (#15).
 
 | Test | What it checks |
 |---|---|
 | `sun.test.mjs` | Sunrise and sunset from the page's sun math (the block between the `sun-math` markers in `web/index.html`) match NOAA's sunrise equation within 4 minutes, for 7 cities (both hemispheres and the equator) on both equinoxes and solstices; polar night and midnight sun in Tromsø; noon altitude; the sun due north at noon in Buenos Aires and due south in Madrid; sunrise moving by an hour on daylight saving days |
 | `catalog.test.mjs` | The scenes (ids, names, order) and the cities (names, coordinates, time zones) in `mac/Shared/Catalog.swift` match `SCENES` and `PLACES` in `web/index.html`, and the app's default scene exists on the page |
 | `weather.test.mjs` | The real-weather prototype (#21, block between the `weather` markers): the Open-Meteo request asks for current clouds, precipitation and weather code with the place rounded to one decimal and no key; bad answers are rejected; more clouds never brighten the sky; rain, snow and fog are fully overcast; the weather shows only in the live light and is dropped after 3 hours |
+
+| `i18n.test.mjs` | The page's text (#19, block between the `i18n` markers): English and Spanish have the same keys and placeholders; every scene, city, weather label and `data-t` key has its text; the app's `?lang=` wins over the browser's languages, and anything else falls back to English; no Spanish is left outside the tables |
+| `mac-strings.test.mjs` | The Mac app's text (#19): every `L10n.text("…")` in the Swift code has a Spanish translation in `mac/Shared/es.lproj/Localizable.strings` with the same placeholders; no duplicate or unused keys; scene and city names match the page's; no Spanish is written in the Swift code; the location prompt is English in `mac/project.yml` and Spanish in `InfoPlist.strings` |
 
 Run them locally with `node --test web/tests/*.test.mjs` (Node 20 or later, no install).
 
@@ -49,6 +52,7 @@ A release only gets the zip attached when all three pass.
 | Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | Simple scene without WebGL | Relaunch with `--args -debugNoWebGL YES -debugTime 720 -lockScreen YES`: the page reports the simple scene, the desktop and the saved lock screen picture are not a flat colour, and quitting restores the original picture (#29). The "Renderer" row shows what each runner draws for real (the Intel runner has no WebGL) | Yes |
 | Denied location | Relaunch with `--args -debugLocationAccess denied -debugTimeZone America/Argentina/Cordoba`: the light follows Buenos Aires and the app logs that location is denied; then a `location-access` file says `allowed` and `open` brings the app back: it uses the faked location (Córdoba) without a restart (#12) | Yes |
+| Languages | The Spanish `.strings` files are in the app and in the screen saver; launched with `--args -AppleLanguages "(en)"` the app logs "Quit Screensun", and with `"(es)"` it logs "Salir de Screensun" (#19) | Yes |
 | City search | Relaunch with `--args -debugShowCitySearch YES -debugCitySearchQuery Rosario`: the first Apple Maps result is picked, its time zone is an Argentine one, the light follows it ("from the chosen city") and it's saved in the recent cities. Runs after the place checks, because it leaves Rosario chosen. If the runner can't reach Apple Maps it's reported, not failed (#16) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
@@ -66,27 +70,28 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Check | macOS 13 | macOS 14 | macOS 15 | macOS 26 |
 |---|---|---|---|---|
 | Install from the release zip, first open, Gatekeeper prompt | | | | |
-| Welcome: all five steps; the location prompt appears only after "Usar mi ubicación"; choices show in the menu | | | | |
+| Welcome: all five steps; the location prompt appears only after "Use My Location"; choices show in the menu | | | | |
 | Welcome with keyboard only (Tab, Return, Esc) and with VoiceOver | | | | |
 | Wallpaper animates on the built-in display | | | | |
 | Two displays: both animate; unplug and replug one | | | | |
 | Change resolution and scaling | | | | |
 | Several Spaces, a full-screen app, Mission Control, Stage Manager | | | | |
 | Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
-| Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Modo simple" | | | | |
-| Location denied: in System Settings turn off Location Services for Screensun; the Place menu says "falta el permiso de ubicación", names the city it uses, and its Settings item opens Location Services. Turning it back on shows your city without quitting | | | | |
-| Place › Buscar ciudad…: type a small city (for example Rafaela) and a city that exists in two countries (Córdoba); each shows its region; the chosen one is ticked under Place with its region, and the light matches its sunrise. Without internet the window says so. Esc and ⌘W close it | | | | |
+| Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Simple mode" | | | | |
+| Location denied: in System Settings turn off Location Services for Screensun; the Place menu says "location permission needed", names the city it uses, and its Settings item opens Location Services. Turning it back on shows your city without quitting | | | | |
+| Place › Search City…: type a small city (for example Rafaela) and a city that exists in two countries (Córdoba); each shows its region; the chosen one is ticked under Place with its region, and the light matches its sunrise. Without internet the window says so. Esc and ⌘W close it | | | | |
 | Icon: Screensun shows its own icon in Finder, Applications, Login Items and the welcome window; the menu bar shows the window of light in light and dark mode; System Settings › Screen Saver shows its thumbnail | | | | |
 | Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
 | Sleep and wake; the scene comes back | | | | |
-| Turn on "Usar en la pantalla de bloqueo…": the alert explains it; Cancel changes nothing | | | | |
+| Turn on "Use on Lock Screen…": the alert explains it; Cancel changes nothing | | | | |
 | With a dynamic or Aerial wallpaper: the alert warns; turning the option off brings it back or the warning was right | | | | |
 | Several Spaces with different pictures: turn the option on, lock, then off and quit; note which picture each Space ends with | | | | |
 | Lock and unlock; lock screen picture matches the scene and looks sharp on Retina (#18) | | | | |
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |
+| Language: with macOS in English, the menu, welcome, alerts, screen saver options and location prompt are in English; switch Screensun to Spanish in System Settings › General › Language & Region › Applications and check them again (#19) | | | | |
 | Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
 | Location: allow, deny, and change in System Settings | | | | |
 | Quit (menu and Force Quit + reopen): the previous desktop picture is restored on every display | | | | |

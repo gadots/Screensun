@@ -422,6 +422,33 @@ jobs:
             row "City search" "❌ $(tr '\n' ' ' < "$status")"
             echo "::error title=City search (${{ matrix.runner }})::see the results table"; exit 1
           fi
+      - name: Languages
+        run: |
+          # #19: the app follows the Mac's language, English or Spanish, and both bundles carry the Spanish text.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+
+          for f in Screensun.app/Contents/Resources/es.lproj/Localizable.strings \
+                   Screensun.app/Contents/Resources/es.lproj/InfoPlist.strings \
+                   Screensun.app/Contents/Resources/Screensun.saver/Contents/Resources/es.lproj/Localizable.strings; do
+            if [ -f "$f" ]; then row "Spanish text in the bundle: ${f#Screensun.app/Contents/}" "✅"
+            else row "Spanish text in the bundle: ${f#Screensun.app/Contents/}" "❌ missing"; fail=1; fi
+          done
+
+          for lang in en es; do
+            if [ $lang = es ]; then want="language es: Salir de Screensun"; else want="language en: Quit Screensun"; fi
+            mkdir -p "$dir"; : > "$status"
+            open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -AppleLanguages "($lang)"
+            if waitfor "$want"; then row "Menus in $lang" "✅ $want"
+            else row "Menus in $lang" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+            pkill -TERM -x Screensun || true; wait_quit || true
+          done
+          if [ $fail -ne 0 ]; then echo "::error title=Languages (${{ matrix.runner }})::see the results table"; exit 1; fi
 
       - name: Screen saver loads
         run: |
