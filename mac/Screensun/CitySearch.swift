@@ -3,7 +3,7 @@ import CoreLocation
 import MapKit
 import SwiftUI
 
-/// "Buscar ciudad…" (#16): find any city with Apple Maps and follow its sun.
+/// "Search City…" (#16): find any city with Apple Maps and follow its sun.
 /// Only the text typed goes to Apple; the Mac's location is never sent.
 final class CitySearchWindowController: NSObject, NSWindowDelegate {
     static let size = NSSize(width: 440, height: 380)
@@ -30,7 +30,7 @@ final class CitySearchWindowController: NSObject, NSWindowDelegate {
         let window = KeyClosingWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                                       styleMask: [.titled, .closable],
                                       backing: .buffered, defer: false)
-        window.title = "Buscar ciudad"
+        window.title = L10n.text("Search City")
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: CitySearchView(model: model))
         window.setContentSize(Self.size)
@@ -110,7 +110,7 @@ final class CitySearchModel: NSObject, ObservableObject, MKLocalSearchCompleterD
     func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
         completions = Array(completer.results.prefix(12))
         suggestions = completions.enumerated().map { Suggestion(id: $0.offset, title: $0.element.title, subtitle: $0.element.subtitle) }
-        message = suggestions.isEmpty ? "No encontré ninguna ciudad con ese nombre." : nil
+        message = suggestions.isEmpty ? L10n.text("I couldn’t find a city with that name.") : nil
         if picksFirstResult, !suggestions.isEmpty {
             picksFirstResult = false
             pickFirst()
@@ -120,9 +120,9 @@ final class CitySearchModel: NSObject, ObservableObject, MKLocalSearchCompleterD
     func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
         suggestions = []
         if (error as? MKError)?.code == .placemarkNotFound {
-            message = "No encontré ninguna ciudad con ese nombre."
+            message = L10n.text("I couldn’t find a city with that name.")
         } else {
-            message = "No pude buscar. Revisá la conexión a internet."
+            message = L10n.text("I couldn’t search. Check your internet connection.")
             StatusLog.note("city search failed: \(error.localizedDescription)")
         }
     }
@@ -144,14 +144,14 @@ final class CitySearchModel: NSObject, ObservableObject, MKLocalSearchCompleterD
             guard let self else { return }
             guard let item = response?.mapItems.first else {
                 self.isResolving = false
-                self.message = "No pude abrir esa ciudad. Probá con otra."
+                self.message = L10n.text("I couldn’t open that city. Try another one.")
                 StatusLog.note("city search: no result (\(error?.localizedDescription ?? "empty"))")
                 return
             }
             self.place(for: item, suggestion: suggestion) { place in
                 self.isResolving = false
                 guard let place else {
-                    self.message = "No encontré la zona horaria de esa ciudad. Probá con otra."
+                    self.message = L10n.text("I couldn’t find that city’s time zone. Try another one.")
                     return
                 }
                 StatusLog.note("city chosen \(place.label) (\(place.timeZone))")
@@ -202,11 +202,11 @@ private struct CitySearchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("Ciudad", text: $model.query, prompt: Text("Escribí una ciudad, por ejemplo Rosario"))
+            TextField(L10n.text("City"), text: $model.query, prompt: Text(L10n.text("Type a city, for example Rosario")))
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .onSubmit { model.pickFirst() }
-                .accessibilityLabel("Buscar ciudad")
+                .accessibilityLabel(L10n.text("Search City"))
 
             List(model.suggestions) { suggestion in
                 Button { model.pick(suggestion) } label: {
@@ -227,11 +227,11 @@ private struct CitySearchView: View {
             HStack {
                 if model.isResolving {
                     ProgressView().controlSize(.small)
-                    Text("Buscando la ciudad…")
+                    Text(L10n.text("Looking up the city…"))
                 } else if let message = model.message {
                     Text(message)
                 } else {
-                    Text("La búsqueda usa los mapas de Apple. Tu ubicación no se envía.")
+                    Text(L10n.text("The search uses Apple Maps. Your location isn’t sent."))
                 }
             }
             .font(.callout)

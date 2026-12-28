@@ -31,9 +31,12 @@ real position of the sun where you are. It also gives you a matching screen save
 3. The app isn't notarized by Apple yet, so the first time, right-click it and choose **Open**, then confirm.
    If macOS still blocks it, go to **System Settings › Privacy & Security** and choose **Open Anyway**.
 4. Screensun lives in the menu bar (the window of light at the top right). From there you pick a scene and a
-   place (your location, a listed city or any city with **Buscar ciudad…**), pause it, use it on the lock screen
-   and install the screen saver. **Ajustes…** (⌘,) opens a window where you can preview every scene, move the
+   place (your location, a listed city or any city with **Search City…**), pause it, use it on the lock screen
+   and install the screen saver. **Settings…** (⌘,) opens a window where you can preview every scene, move the
    time of day or play the whole day before choosing one.
 
 Requires macOS 13 or later, on Apple silicon or Intel. To build it yourself, see [`mac/README.md`](mac/README.md)
 (in Spanish). What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
+
+The app is in English and Spanish and follows your Mac's language. To use another language for Screensun
+only, go to **System Settings › General › Language & Region › Applications**.

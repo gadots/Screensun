@@ -58,6 +58,7 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
             URLQueryItem(name: "mode", value: mode.rawValue),
             URLQueryItem(name: "scene", value: sceneID),
             URLQueryItem(name: "fps", value: String(fps)),
+            URLQueryItem(name: "lang", value: L10n.language),   // the page's own text follows the app (#19)
         ]
         // `-debugNoWebGL YES` makes the page draw its simple scene, for the automated tests.
         if UserDefaults.standard.bool(forKey: "debugNoWebGL") {
@@ -68,7 +69,7 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
                 URLQueryItem(name: "lat", value: String(place.latitude)),
                 URLQueryItem(name: "lon", value: String(place.longitude)),
                 URLQueryItem(name: "tz", value: place.timeZone),
-                URLQueryItem(name: "name", value: place.name),
+                URLQueryItem(name: "name", value: place.displayName),
             ]
         }
         components.queryItems = query
@@ -91,7 +92,7 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     // MARK: Bridge
 
     func setScene(_ id: String) { call("setScene", id) }
-    func setPlace(_ place: Place) { call("setPlace", place.latitude, place.longitude, place.timeZone, place.name) }
+    func setPlace(_ place: Place) { call("setPlace", place.latitude, place.longitude, place.timeZone, place.displayName) }
     func setPaused(_ paused: Bool) { call("setPaused", paused) }
     func setFPS(_ fps: Int) { call("setFps", fps) }
     /// Minutes after local midnight, or nil to follow the clock.

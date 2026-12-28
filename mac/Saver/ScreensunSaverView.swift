@@ -109,28 +109,28 @@ final class SaverOptionsSheet: NSObject {
     private func build() {
         let options = SaverOptions(defaults: defaults)
 
-        for scene in Catalog.scenes { scenePopup.addItem(withTitle: scene.name) }
+        for scene in Catalog.scenes { scenePopup.addItem(withTitle: scene.displayName) }
         scenePopup.selectItem(at: Catalog.scenes.firstIndex { $0.id == options.sceneID } ?? 0)
 
-        placePopup.addItem(withTitle: "Según la zona horaria")
-        for place in Catalog.places { placePopup.addItem(withTitle: place.name) }
+        placePopup.addItem(withTitle: L10n.text("From the time zone"))
+        for place in Catalog.places { placePopup.addItem(withTitle: place.displayName) }
         let placeIndex = defaults?.object(forKey: "placeIndex") as? Int ?? -1
         placePopup.selectItem(at: Catalog.places.indices.contains(placeIndex) ? placeIndex + 1 : 0)
 
         let grid = NSGridView(views: [
-            [NSTextField(labelWithString: "Escena:"), scenePopup],
-            [NSTextField(labelWithString: "Lugar:"), placePopup],
+            [NSTextField(labelWithString: L10n.text("Scene:")), scenePopup],
+            [NSTextField(labelWithString: L10n.text("Place:")), placePopup],
         ])
         grid.rowSpacing = 10
         grid.column(at: 0).xPlacement = .trailing
 
-        let note = NSTextField(wrappingLabelWithString: "La luz sigue la hora del día del lugar elegido.")
+        let note = NSTextField(wrappingLabelWithString: L10n.text("The light follows the time of day at the chosen place."))
         note.textColor = .secondaryLabelColor
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
 
-        let done = NSButton(title: "Listo", target: self, action: #selector(save))
+        let done = NSButton(title: L10n.text("Done"), target: self, action: #selector(save))
         done.keyEquivalent = "\r"
-        let cancel = NSButton(title: "Cancelar", target: self, action: #selector(close))
+        let cancel = NSButton(title: L10n.text("Cancel"), target: self, action: #selector(close))
         cancel.keyEquivalent = "\u{1b}"
         let buttons = NSStackView(views: [cancel, done])
         buttons.spacing = 8

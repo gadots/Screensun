@@ -2,7 +2,7 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// The short welcome shown on first launch, and again from the menu ("Bienvenida…").
+/// The short welcome shown on first launch, and again from the menu ("Welcome…").
 /// It explains the app before macOS asks for location, offers the lock screen option (#5),
 /// Launch at Login and the screen saver, and points at the menu bar icon.
 final class WelcomeWindowController: NSObject, NSWindowDelegate {
@@ -38,7 +38,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         let window = KeyClosingWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                               styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)
-        window.title = "Bienvenida a Screensun"
+        window.title = L10n.text("Welcome to Screensun")
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -133,7 +133,7 @@ final class WelcomeModel: ObservableObject {
     func finish() {
         settings.hasSeenWelcome = true
         // Closed before the location step on a Mac that was never asked: follow the time zone
-        // instead of asking out of context. "Automática" in the menu asks later.
+        // instead of asking out of context. "Automatic" in the menu asks later.
         if !locationChosen && actions.locationNeedsPermission() {
             settings.usesAutomaticLocation = false
         }
@@ -176,58 +176,52 @@ struct WelcomeView: View {
                     .resizable()
                     .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
-                page("Tu escritorio, con la luz del sol",
-                     "Screensun pone en el fondo una escena con la luz del sol real: cambia de color y de ángulo a lo "
-                     + "largo del día, según dónde estás. Son cuatro pasos cortos.")
+                page(L10n.text("Your desktop, in sunlight"),
+                     L10n.text("Screensun puts a scene lit by the real sun on your desktop: the light changes color and angle through the day, depending on where you are. There are four short steps."))
             }
         case .location:
-            page("¿Dónde estás?",
-                 "Para que la luz siga al sol de tu ciudad, Screensun necesita tu ubicación aproximada (a nivel de "
-                 + "ciudad). No sale de tu Mac. Si preferís, elegí una ciudad.")
+            page(L10n.text("Where are you?"),
+                 L10n.text("For the light to follow the sun in your city, Screensun needs your approximate location (to the city). It never leaves your Mac. If you prefer, choose a city."))
             HStack(spacing: 10) {
-                Button("Usar mi ubicación") { model.useMyLocation() }
+                Button(L10n.text("Use My Location")) { model.useMyLocation() }
                     .keyboardShortcut(.defaultAction)
-                Picker("Ciudad", selection: $model.placeIndex) {
-                    ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].name).tag($0) }
+                Picker(L10n.text("City"), selection: $model.placeIndex) {
+                    ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].displayName).tag($0) }
                 }
                 .labelsHidden()
                 .frame(width: 170)
-                .accessibilityLabel("Ciudad")
-                Button("Elegir esta ciudad") { model.useCity() }
+                .accessibilityLabel(L10n.text("City"))
+                Button(L10n.text("Choose This City")) { model.useCity() }
             }
         case .lockScreen:
-            page("¿También en la pantalla de bloqueo?",
-                 "macOS no permite animar la pantalla de bloqueo. Si activás esta opción, Screensun pone una imagen "
-                 + "fija de la escena como fondo de escritorio y la actualiza cada 10 minutos. Tu fondo actual queda "
-                 + "guardado y vuelve cuando la apagues o cierres Screensun."
+            page(L10n.text("On the lock screen too?"),
+                 L10n.text("macOS doesn’t allow an animated lock screen. If you turn this on, Screensun sets a still picture of the scene as your desktop picture and updates it every 10 minutes. Your current picture is saved and comes back when you turn it off or quit Screensun.")
                  + (model.actions.picturesMayNotRestore()
-                    ? " Tu fondo actual es dinámico o animado de macOS, y puede no volver exactamente igual."
+                    ? " " + L10n.text("Your current picture is a dynamic or animated macOS wallpaper, and it may not come back exactly the same.")
                     : ""))
             HStack(spacing: 10) {
                 if model.lockScreenOn {
-                    Label("Activada", systemImage: "checkmark.circle.fill")
+                    Label(L10n.text("Turned On"), systemImage: "checkmark.circle.fill")
                 } else {
-                    Button("Usar en la pantalla de bloqueo") { model.turnOnLockScreen() }
-                    Text("Podés activarla después desde el menú.").foregroundStyle(.secondary)
+                    Button(L10n.text("Use on Lock Screen")) { model.turnOnLockScreen() }
+                    Text(L10n.text("You can turn it on later from the menu.")).foregroundStyle(.secondary)
                 }
             }
         case .extras:
-            page("Dos cosas más", "Las dos se pueden cambiar después desde el menú.")
-            Toggle("Abrir Screensun al iniciar sesión", isOn: Binding(
+            page(L10n.text("Two more things"), L10n.text("You can change both later from the menu."))
+            Toggle(L10n.text("Open Screensun at Login"), isOn: Binding(
                 get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
             if let error = model.loginError {
-                Text("No se pudo cambiar: \(error)").font(.callout).foregroundStyle(.red)
+                Text(L10n.text("Couldn’t change it: \(error)")).font(.callout).foregroundStyle(.red)
             }
             HStack(spacing: 10) {
-                Button("Instalar salvapantallas…") { model.actions.installScreenSaver() }
-                Text("Ajustes del Sistema te pide confirmarlo.").foregroundStyle(.secondary)
+                Button(L10n.text("Install Screen Saver…")) { model.actions.installScreenSaver() }
+                Text(L10n.text("System Settings asks you to confirm.")).foregroundStyle(.secondary)
             }
         case .menuBar:
-            page("Screensun vive en la barra de menú",
-                 "Buscá la ventanita de luz arriba a la derecha de la pantalla. Desde ahí cambiás la escena y el lugar, pausás "
-                 + "la animación y volvés a ver esta bienvenida. En una MacBook con notch, si no lo ves, puede estar "
-                 + "tapado por otros íconos.")
-            Label { Text("Ícono de Screensun") } icon: { Image("MenuBarIcon") }
+            page(L10n.text("Screensun lives in the menu bar"),
+                 L10n.text("Look for the little window of light at the top right of the screen. From there you change the scene and the place, pause the animation and see this welcome again. On a MacBook with a notch, if you don’t see it, other icons may be hiding it."))
+            Label { Text(L10n.text("Screensun icon")) } icon: { Image("MenuBarIcon") }
                 .font(.title3)
         }
     }
@@ -244,16 +238,16 @@ struct WelcomeView: View {
 
     private var footer: some View {
         HStack {
-            Text("Paso \(model.step.rawValue + 1) de \(WelcomeModel.Step.allCases.count)")
+            Text(L10n.text("Step \(model.step.rawValue + 1) of \(WelcomeModel.Step.allCases.count)"))
                 .foregroundStyle(.secondary)
             Spacer()
             if model.step != .hello {
-                Button("Atrás") { model.back() }
+                Button(L10n.text("Back")) { model.back() }
             }
             if model.step == .location {
-                Button("Saltear") { model.next() }
+                Button(L10n.text("Skip")) { model.next() }
             } else {
-                Button(model.isLast ? "Listo" : (model.step == .hello ? "Empezar" : "Siguiente")) { model.next() }
+                Button(model.isLast ? L10n.text("Done") : (model.step == .hello ? L10n.text("Start") : L10n.text("Next"))) { model.next() }
                     .keyboardShortcut(.defaultAction)
             }
         }

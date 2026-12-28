@@ -2,7 +2,7 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
-/// The settings window (#14), opened from the menu ("Ajustes…", ⌘,).
+/// The settings window (#14), opened from the menu ("Settings…", ⌘,).
 /// Its scene previews are its own web views: moving the time or trying a scene never touches the
 /// desktop, and everything goes back to live when the window closes, because the previews close with it.
 final class SettingsWindowController: NSObject, NSWindowDelegate {
@@ -41,7 +41,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         let window = KeyClosingWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                                       styleMask: [.titled, .closable, .miniaturizable],
                                       backing: .buffered, defer: false)
-        window.title = "Ajustes de Screensun"
+        window.title = L10n.text("Screensun Settings")
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: SettingsView(model: model))
         window.setContentSize(Self.size)
@@ -71,7 +71,7 @@ final class SettingsModel: ObservableObject {
 
     @Published var tab: Tab = .scenes
 
-    /// The scene in the big preview. It goes on the desktop only with "Usar esta escena".
+    /// The scene in the big preview. It goes on the desktop only with "Use This Scene".
     @Published var previewSceneID: String
     @Published private(set) var desktopSceneID: String
 
@@ -85,7 +85,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var hasTime = false
 
     // General
-    /// -1 is "Automática", 0 and up an index in Catalog.places, -2 and down a city in recentPlaces
+    /// -1 is "Automatic", 0 and up an index in Catalog.places, -2 and down a city in recentPlaces
     /// (-2 is the first one).
     @Published private(set) var placeIndex: Int = -1
     /// Cities found by search (#16), newest first, as in the Place menu.
@@ -163,12 +163,12 @@ final class SettingsModel: ObservableObject {
         actions.chooseScene(previewSceneID)
     }
 
-    var previewSceneName: String { Catalog.scene(id: previewSceneID).name }
-    var desktopSceneName: String { Catalog.scene(id: desktopSceneID).name }
+    var previewSceneName: String { Catalog.scene(id: previewSceneID).displayName }
+    var desktopSceneName: String { Catalog.scene(id: desktopSceneID).displayName }
 
     // MARK: Time
 
-    /// The slider moved: every preview shows that time, and stays there until "Ahora".
+    /// The slider moved: every preview shows that time, and stays there until "Now".
     func scrub(to minutes: Double) {
         self.minutes = minutes
         isLive = false
@@ -215,8 +215,8 @@ final class SettingsModel: ObservableObject {
     var timeLabel: String { Self.hhmm(minutes) }
 
     var modeLabel: String {
-        if isPlaying { return "Día acelerado" }
-        return isLive ? "En vivo" : "Vista previa"
+        if isPlaying { return L10n.text("Day sped up") }
+        return isLive ? L10n.text("Live") : L10n.text("Preview")
     }
 
     static func hhmm(_ minutes: Double) -> String {
@@ -248,12 +248,12 @@ final class SettingsModel: ObservableObject {
         placeName = current.place.label
         if needsLocationPermission {
             placeNote = current.source == .chosen
-                ? "Falta el permiso de ubicación. Mientras tanto uso \(current.place.label), la ciudad que elegiste."
-                : "Falta el permiso de ubicación. Mientras tanto uso \(current.place.label), por tu zona horaria."
+                ? L10n.text("Location permission needed. Meanwhile using \(current.place.label), the city you chose.")
+                : L10n.text("Location permission needed. Meanwhile using \(current.place.label), from your time zone.")
         } else if settings.usesAutomaticLocation, current.source == .location {
-            placeNote = "La luz sigue al sol de \(current.place.label)."
+            placeNote = L10n.text("The light follows the sun in \(current.place.label).")
         } else if current.source == .timeZone {
-            placeNote = "Uso \(current.place.label), por tu zona horaria."
+            placeNote = L10n.text("Using \(current.place.label), from your time zone.")
         } else {
             placeNote = nil
         }
@@ -297,7 +297,7 @@ final class SettingsModel: ObservableObject {
         let info = Bundle.main.infoDictionary ?? [:]
         let short = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
-        return "Versión \(short) (build \(build))"
+        return L10n.text("Version \(short) (build \(build))")
     }
 
     func open(_ address: String) {
@@ -313,13 +313,13 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $model.tab) {
             ScenesTab(model: model)
-                .tabItem { Text("Escenas") }
+                .tabItem { Text(L10n.text("Scenes")) }
                 .tag(SettingsModel.Tab.scenes)
             GeneralTab(model: model)
-                .tabItem { Text("General") }
+                .tabItem { Text(L10n.text("General")) }
                 .tag(SettingsModel.Tab.general)
             AboutTab(model: model)
-                .tabItem { Text("Acerca de") }
+                .tabItem { Text(L10n.text("About")) }
                 .tag(SettingsModel.Tab.about)
         }
         .padding(12)
@@ -344,7 +344,7 @@ private struct ScenesTab: View {
                         .padding(10)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Vista previa: \(model.previewSceneName) a las \(model.timeLabel)")
+                .accessibilityLabel(L10n.text("Preview: \(model.previewSceneName) at \(model.timeLabel)"))
 
             timeRow
 
@@ -355,10 +355,10 @@ private struct ScenesTab: View {
             }
 
             HStack {
-                Text("En el escritorio: \(model.desktopSceneName)")
+                Text(L10n.text("On the desktop: \(model.desktopSceneName)"))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("Usar esta escena") { model.useScene() }
+                Button(L10n.text("Use This Scene")) { model.useScene() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.previewSceneID == model.desktopSceneID)
             }
@@ -370,20 +370,20 @@ private struct ScenesTab: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Slider(value: Binding(get: { model.minutes }, set: { model.scrub(to: $0) }), in: 0...1439)
-                    .accessibilityLabel("Hora de la vista previa")
+                    .accessibilityLabel(L10n.text("Preview time"))
                     .accessibilityValue(model.timeLabel)
-                Button("Ahora") { model.goLive() }
+                Button(L10n.text("Now")) { model.goLive() }
                     .disabled(model.isLive)
-                Button(model.isPlaying ? "Parar" : "Ver el día") { model.togglePlay() }
+                Button(model.isPlaying ? L10n.text("Stop") : L10n.text("Play the Day")) { model.togglePlay() }
             }
             HStack(spacing: 14) {
-                if let rise = model.sunrise { Text("Sale el sol \(SettingsModel.hhmm(rise))") }
-                if let set = model.sunset { Text("Se pone \(SettingsModel.hhmm(set))") }
+                if let rise = model.sunrise { Text(L10n.text("Sunrise \(SettingsModel.hhmm(rise))")) }
+                if let set = model.sunset { Text(L10n.text("Sunset \(SettingsModel.hhmm(set))")) }
                 if model.hasTime && model.sunrise == nil && model.sunset == nil {
-                    Text("Hoy el sol no sale ni se pone en \(model.placeName)")
+                    Text(L10n.text("Today the sun doesn’t rise or set in \(model.placeName)"))
                 }
                 Spacer()
-                Text("Mover la hora no cambia tu escritorio.")
+                Text(L10n.text("Moving the time doesn’t change your desktop."))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -407,14 +407,14 @@ private struct ScenesTab: View {
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7)
                 .strokeBorder(selected ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: selected ? 3 : 1))
-            Text(scene.name)
+            Text(scene.displayName)
                 .font(.callout)
         }
         // The scene views ignore clicks, so the whole tile takes them.
         .contentShape(Rectangle())
         .onTapGesture { model.showInPreview(scene.id) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(scene.name + (scene.id == model.desktopSceneID ? ", en el escritorio" : ""))
+        .accessibilityLabel(scene.id == model.desktopSceneID ? L10n.text("\(scene.displayName), on the desktop") : scene.displayName)
         .accessibilityAddTraits(selected ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
         .accessibilityAction { model.showInPreview(scene.id) }
     }
@@ -426,38 +426,37 @@ private struct GeneralTab: View {
     var body: some View {
         Form {
             Section {
-                Picker("Lugar", selection: Binding(get: { model.placeIndex }, set: { model.choosePlace(index: $0) })) {
-                    Text("Automática").tag(-1)
+                Picker(L10n.text("Place:"), selection: Binding(get: { model.placeIndex }, set: { model.choosePlace(index: $0) })) {
+                    Text(L10n.text("Automatic")).tag(-1)
                     if !model.recentPlaces.isEmpty {
                         Divider()
                         ForEach(model.recentPlaces.indices, id: \.self) { Text(model.recentPlaces[$0].label).tag(-2 - $0) }
                     }
                     Divider()
-                    ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].name).tag($0) }
+                    ForEach(Catalog.places.indices, id: \.self) { Text(Catalog.places[$0].displayName).tag($0) }
                 }
-                Button("Buscar ciudad…") { model.actions.searchCity() }
+                Button(L10n.text("Search City…")) { model.actions.searchCity() }
                 if let note = model.placeNote {
                     Text(note).font(.callout).foregroundStyle(.secondary)
                 }
                 if model.needsLocationPermission {
-                    Button("Permitir la ubicación en Ajustes del Sistema…") { model.actions.openLocationSettings() }
+                    Button(L10n.text("Allow Location in System Settings…")) { model.actions.openLocationSettings() }
                 }
             }
             Section {
-                Toggle("Pausar la animación", isOn: Binding(get: { model.isPaused }, set: { model.setPaused($0) }))
-                Toggle("Usar en la pantalla de bloqueo", isOn: Binding(get: { model.lockScreenOn }, set: { model.setLockScreen($0) }))
-                Text("Pone una imagen fija de la escena como fondo de escritorio, que macOS muestra al bloquear. "
-                     + "Tu fondo vuelve cuando la apagás o cerrás Screensun.")
+                Toggle(L10n.text("Pause Animation"), isOn: Binding(get: { model.isPaused }, set: { model.setPaused($0) }))
+                Toggle(L10n.text("Use on Lock Screen"), isOn: Binding(get: { model.lockScreenOn }, set: { model.setLockScreen($0) }))
+                Text(L10n.text("Sets a still picture of the scene as your desktop picture, which macOS shows when you lock the Mac. Your picture comes back when you turn it off or quit Screensun."))
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Abrir Screensun al iniciar sesión", isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+                Toggle(L10n.text("Open Screensun at Login"), isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                 if let error = model.loginError {
-                    Text("No se pudo cambiar: \(error)").font(.callout).foregroundStyle(.red)
+                    Text(L10n.text("Couldn’t change it: \(error)")).font(.callout).foregroundStyle(.red)
                 }
             }
             Section {
                 HStack {
-                    Button("Instalar salvapantallas…") { model.actions.installScreenSaver() }
-                    Button("Ver la bienvenida…") { model.actions.showWelcome() }
+                    Button(L10n.text("Install Screen Saver…")) { model.actions.installScreenSaver() }
+                    Button(L10n.text("Welcome…")) { model.actions.showWelcome() }
                 }
             }
         }
@@ -479,10 +478,10 @@ private struct AboutTab: View {
             Text(model.version)
                 .textSelection(.enabled)
                 .foregroundStyle(.secondary)
-            Text("La luz del sol real en tu escritorio.")
+            Text(L10n.text("Real sunlight on your desktop."))
             HStack {
-                Button("Notas de la versión") { model.open("https://github.com/gadots/Screensun/releases") }
-                Button("Enviar comentarios") { model.open("https://github.com/gadots/Screensun/issues/new") }
+                Button(L10n.text("Release Notes")) { model.open("https://github.com/gadots/Screensun/releases") }
+                Button(L10n.text("Send Feedback")) { model.open("https://github.com/gadots/Screensun/issues/new") }
             }
             Spacer()
         }

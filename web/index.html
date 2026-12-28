@@ -173,19 +173,19 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
 }
 </style>
 
-<canvas id="wall" aria-label="Pared iluminada por el sol"></canvas>
+<canvas id="wall" aria-label="Wall lit by the sun" data-t-aria="wall"></canvas>
 <div class="brand"><span class="mark" aria-hidden="true"></span>Screensun</div>
 
-<section class="panel" id="panel" aria-label="Controles">
+<section class="panel" id="panel" aria-label="Controls" data-t-aria="controls">
   <div class="head">
     <div class="head-left">
-      <div class="scene-name" id="sceneName">Limonero</div>
+      <div class="scene-name" id="sceneName">Lemon Tree</div>
       <div class="place-row">
-        <label for="place">Lugar</label>
+        <label for="place" data-t="place">Place</label>
         <select id="place"></select>
       </div>
     </div>
-    <div class="clock"><span id="clock">--:--</span><small id="mode">En vivo</small></div>
+    <div class="clock"><span id="clock">--:--</span><small id="mode">Live</small></div>
   </div>
 
   <div class="custom" id="custom" hidden>
@@ -197,7 +197,7 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
 
   <div class="track">
     <div class="bubble" id="bubble">--:--</div>
-    <input type="range" id="time" min="0" max="1439" step="1" value="720" aria-label="Hora del día">
+    <input type="range" id="time" min="0" max="1439" step="1" value="720" aria-label="Time of day" data-t-aria="timeOfDay">
     <div class="ticks" id="ticks">
       <span class="edge-l">00:00</span>
       <span id="riseTick">↑ --:--</span>
@@ -207,18 +207,18 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
   </div>
 
   <div class="actions">
-    <button class="btn" id="nowBtn" type="button">Ahora</button>
-    <button class="btn" id="playBtn" type="button" aria-pressed="false">Ver el día entero</button>
-    <button class="btn" id="weatherBtn" type="button" aria-pressed="false" title="Nubes y lluvia de ahora, con datos de Open-Meteo">Clima real</button>
+    <button class="btn" id="nowBtn" type="button" data-t="now">Now</button>
+    <button class="btn" id="playBtn" type="button" aria-pressed="false" data-t="playDay">Watch the whole day</button>
+    <button class="btn" id="weatherBtn" type="button" aria-pressed="false" title="Clouds and rain right now, with data from Open-Meteo" data-t="weather" data-t-title="weatherTitle">Real weather</button>
     <span class="spacer"></span>
-    <button class="btn" id="hideBtn" type="button" title="Tecla H">Ocultar</button>
+    <button class="btn" id="hideBtn" type="button" title="H key" data-t="hide" data-t-title="hideTitle">Hide</button>
   </div>
 
   <div class="note" id="weatherNote" hidden aria-live="polite"></div>
 
-  <div class="scenes" id="scenes" role="group" aria-label="Escenas"></div>
+  <div class="scenes" id="scenes" role="group" aria-label="Scenes" data-t-aria="scenes"></div>
 </section>
-<button class="show" id="showBtn" type="button">Mostrar controles</button>
+<button class="show" id="showBtn" type="button" data-t="show">Show controls</button>
 
 <script>
 (() => {
@@ -228,6 +228,78 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The Mac app loads this page with ?mode=wallpaper|saver|preview and drives it through window.screensun.
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("mode");
+
+// ---- i18n:start (web/tests/i18n.test.mjs runs this block on its own) ----
+// The page's text in English and Spanish (#19). The Mac app passes its own language as ?lang=;
+// in a browser the page follows the browser's languages. {name} marks a value filled in at run time.
+const STRINGS = {
+  en: {
+    wall: "Wall lit by the sun", controls: "Controls", place: "Place", timeOfDay: "Time of day",
+    now: "Now", playDay: "Watch the whole day", weather: "Real weather",
+    weatherTitle: "Clouds and rain right now, with data from Open-Meteo", hide: "Hide", hideTitle: "H key",
+    scenes: "Scenes", show: "Show controls",
+    modeLive: "Live", modePlay: "Day sped up", modeSim: "Simulated",
+    myLocation: "My location", coordinates: "Coordinates", coordinatesMenu: "Coordinates…",
+    timeIn: "Time in {city}",
+    geoDenied: "The browser didn’t share your location. Choose a city or type your coordinates.",
+    noWebgl: "Simple view: this browser has no WebGL.",
+    weatherNow: "Real weather: {label}, {cover} % clouds. ",
+    weatherFailed: "Couldn’t read the weather (offline?), so the light stays as under a clear sky. ",
+    weatherLooking: "Looking up the weather… ", weatherCredit: "Data from Open-Meteo",
+    weatherLiveOnly: "It only shows with the live time. ",
+    weatherPrivacy: ". For this, your approximate location (to about 10 km) is sent every 30 minutes.",
+    "sky.clear": "clear", "sky.partly": "partly cloudy", "sky.cloudy": "cloudy", "sky.overcast": "overcast",
+    "sky.rain": "rain", "sky.snow": "snow", "sky.fog": "fog",
+    "scene.limonero": "Lemon Tree", "scene.arco": "Arch", "scene.persiana": "Blinds", "scene.follaje": "Leaves",
+    "scene.agua": "Water", "scene.lluvia": "Rain", "scene.prisma": "Prism",
+    "city.bue": "Buenos Aires", "city.mvd": "Montevideo", "city.scl": "Santiago", "city.lim": "Lima",
+    "city.bog": "Bogotá", "city.mex": "Mexico City", "city.mad": "Madrid", "city.bcn": "Barcelona",
+    "city.lon": "London", "city.nyc": "New York", "city.tyo": "Tokyo", "city.syd": "Sydney",
+  },
+  es: {
+    wall: "Pared iluminada por el sol", controls: "Controles", place: "Lugar", timeOfDay: "Hora del día",
+    now: "Ahora", playDay: "Ver el día entero", weather: "Clima real",
+    weatherTitle: "Nubes y lluvia de ahora, con datos de Open-Meteo", hide: "Ocultar", hideTitle: "Tecla H",
+    scenes: "Escenas", show: "Mostrar controles",
+    modeLive: "En vivo", modePlay: "Día acelerado", modeSim: "Simulado",
+    myLocation: "Mi ubicación", coordinates: "Coordenadas", coordinatesMenu: "Coordenadas…",
+    timeIn: "Hora de {city}",
+    geoDenied: "El navegador no compartió tu ubicación. Elegí una ciudad o escribí tus coordenadas.",
+    noWebgl: "Vista simple: este navegador no tiene WebGL.",
+    weatherNow: "Clima real: {label}, {cover} % de nubes. ",
+    weatherFailed: "No pude leer el clima (¿sin conexión?), así que la luz sigue como con el cielo despejado. ",
+    weatherLooking: "Buscando el clima… ", weatherCredit: "Datos de Open-Meteo",
+    weatherLiveOnly: "Se ve solo con la hora en vivo. ",
+    weatherPrivacy: ". Para eso se envía tu ubicación aproximada (a unos 10 km) cada 30 minutos.",
+    "sky.clear": "despejado", "sky.partly": "algo nublado", "sky.cloudy": "nublado", "sky.overcast": "cubierto",
+    "sky.rain": "lluvia", "sky.snow": "nieve", "sky.fog": "niebla",
+    "scene.limonero": "Limonero", "scene.arco": "Arco", "scene.persiana": "Persiana", "scene.follaje": "Follaje",
+    "scene.agua": "Agua", "scene.lluvia": "Lluvia", "scene.prisma": "Prisma",
+    "city.bue": "Buenos Aires", "city.mvd": "Montevideo", "city.scl": "Santiago", "city.lim": "Lima",
+    "city.bog": "Bogotá", "city.mex": "Ciudad de México", "city.mad": "Madrid", "city.bcn": "Barcelona",
+    "city.lon": "Londres", "city.nyc": "Nueva York", "city.tyo": "Tokio", "city.syd": "Sídney",
+  },
+};
+// The first of the given languages the page has, by its first two letters, or else English.
+function pickLang(...langs) {
+  for (const l of langs.flat()) {
+    const code = String(l || "").toLowerCase().slice(0, 2);
+    if (Object.prototype.hasOwnProperty.call(STRINGS, code)) return code;
+  }
+  return "en";
+}
+// The text for a key in a language, with {name} filled in from vars; English if the language lacks it.
+function translate(lang, key, vars = {}) {
+  const text = STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ""));
+}
+// ---- i18n:end ----
+const LANG = pickLang(params.get("lang"), navigator.languages || [], navigator.language);
+const t = (key, vars) => translate(LANG, key, vars);
+document.documentElement.lang = LANG;
+for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+for (const el of document.querySelectorAll("[data-t-title]")) el.title = t(el.dataset.tTitle);
+for (const el of document.querySelectorAll("[data-t-aria]")) el.setAttribute("aria-label", t(el.dataset.tAria));
 if (EMBED) document.documentElement.classList.add("embed");
 const store = EMBED ? { get() { return null; }, set() {} } : {
   get(k) { try { return localStorage.getItem("screensun:" + k); } catch { return null; } },
@@ -339,8 +411,9 @@ function weatherShade(w) {
   const fog = w.code === 45 || w.code === 48;
   // A few clouds barely change a sunbeam; from about 90 % the sky is grey and the patch on the wall goes soft.
   const overcast = wet || snow || fog ? 1 : smooth(25, 90, clamp(w.cover, 0, 100));
-  const label = wet ? "Lluvia" : snow ? "Nieve" : fog ? "Niebla"
-    : w.cover < 20 ? "Despejado" : w.cover < 60 ? "Algo nublado" : w.cover < 90 ? "Nublado" : "Cubierto";
+  // A key for the page's text (sky.<label>, #19), not the words themselves.
+  const label = wet ? "rain" : snow ? "snow" : fog ? "fog"
+    : w.cover < 20 ? "clear" : w.cover < 60 ? "partly" : w.cover < 90 ? "cloudy" : "overcast";
   return { overcast, label };
 }
 // How much of the weather to show right now: only the live light, and only while the data is fresh.
@@ -360,13 +433,13 @@ const PLACES = [
   ["scl", "Santiago", -33.45, -70.67, "America/Santiago"],
   ["lim", "Lima", -12.05, -77.04, "America/Lima"],
   ["bog", "Bogotá", 4.71, -74.07, "America/Bogota"],
-  ["mex", "Ciudad de México", 19.43, -99.13, "America/Mexico_City"],
+  ["mex", "Mexico City", 19.43, -99.13, "America/Mexico_City"],
   ["mad", "Madrid", 40.42, -3.70, "Europe/Madrid"],
   ["bcn", "Barcelona", 41.39, 2.17, "Europe/Madrid"],
-  ["lon", "Londres", 51.51, -0.13, "Europe/London"],
-  ["nyc", "Nueva York", 40.71, -74.01, "America/New_York"],
-  ["tyo", "Tokio", 35.68, 139.69, "Asia/Tokyo"],
-  ["syd", "Sídney", -33.87, 151.21, "Australia/Sydney"],
+  ["lon", "London", 51.51, -0.13, "Europe/London"],
+  ["nyc", "New York", 40.71, -74.01, "America/New_York"],
+  ["tyo", "Tokyo", 35.68, 139.69, "Asia/Tokyo"],
+  ["syd", "Sydney", -33.87, 151.21, "Australia/Sydney"],
 ].map(([id, name, lat, lon, tz]) => ({ id, name, lat, lon, tz }));
 
 /* ---------- Scenes ---------- */
@@ -415,7 +488,7 @@ function drawBranches(ctx, W, H, seed, specs) {
 // mode: 0 window masks, 1 dappled leaves, 2 water reflections, 3 rain on glass
 const SCENES = [
   {
-    id: "limonero", name: "Limonero", mode: 0, sway: 1,
+    id: "limonero", name: "Lemon Tree", mode: 0, sway: 1,
     aperture(ctx, W, H, clear) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.5 - W * 0.018, H * 0.1, W * 0.036, H * 0.8);
@@ -426,7 +499,7 @@ const SCENES = [
     },
   },
   {
-    id: "arco", name: "Arco", mode: 0, sway: 0.7,
+    id: "arco", name: "Arch", mode: 0, sway: 0.7,
     aperture(ctx, W, H, clear, prism, glass, glassHi) {
       const x0 = W * 0.1, x1 = W * 0.9, yb = H * 0.9, rr = (x1 - x0) / 2, yc = H * 0.1 + rr;
       ctx.fillStyle = clear; ctx.beginPath();
@@ -475,7 +548,7 @@ const SCENES = [
     },
   },
   {
-    id: "persiana", name: "Persiana", mode: 0, sway: 0.12,
+    id: "persiana", name: "Blinds", mode: 0, sway: 0.12,
     aperture(ctx, W, H, clear) { frameRect(ctx, W, H, clear); },
     foliage(ctx, W, H) {
       ctx.fillStyle = "#000";
@@ -492,7 +565,7 @@ const SCENES = [
     },
   },
   {
-    id: "follaje", name: "Follaje", mode: 1, sway: 1, cool: true,
+    id: "follaje", name: "Leaves", mode: 1, sway: 1, cool: true,
     aperture() {}, foliage() {},
     thumb(ctx, W, H) {
       const r = rng(5);
@@ -507,7 +580,7 @@ const SCENES = [
     },
   },
   {
-    id: "agua", name: "Agua", mode: 2, sway: 1,
+    id: "agua", name: "Water", mode: 2, sway: 1,
     aperture() {}, foliage() {},
     thumb(ctx, W, H) {
       const r = rng(9);
@@ -523,7 +596,7 @@ const SCENES = [
     },
   },
   {
-    id: "lluvia", name: "Lluvia", mode: 3, sway: 0, overcast: true,
+    id: "lluvia", name: "Rain", mode: 3, sway: 0, overcast: true,
     aperture(ctx, W, H, clear) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.5 - W * 0.016, H * 0.1, W * 0.032, H * 0.8);
@@ -542,7 +615,7 @@ const SCENES = [
     },
   },
   {
-    id: "prisma", name: "Prisma", mode: 0, sway: 0.3, prism: true,
+    id: "prisma", name: "Prism", mode: 0, sway: 0.3, prism: true,
     aperture(ctx, W, H, clear, prism) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.1, H * 0.62, W * 0.8, H * 0.024);
@@ -591,7 +664,7 @@ function useFlat(reason) {
   canvas.after(flat); canvas.style.display = "none";
   if (!EMBED) {
     const note = document.createElement("div"); note.className = "flat-note";
-    note.textContent = "Vista simple: este navegador no tiene WebGL.";
+    note.textContent = t("noWebgl");
     document.body.appendChild(note);
   }
   tellApp("flat", reason);
@@ -849,7 +922,7 @@ const NIGHT_COL_COOL = [0.55, 0.7, 1.0];
 const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
 
-// clouds: 0 for a clear sky, 1 for a fully grey one (the "Lluvia" scene, or real weather, #21).
+// clouds: 0 for a clear sky, 1 for a fully grey one (the "Rain" scene, or real weather, #21).
 function lightFor(pos, lat, scene, clouds = 0) {
   const windowAz = lat < 0 ? 0 : 180; // the window faces the equator
   const rel = ((pos.bearing - windowAz + 540) % 360) - 180;
@@ -932,15 +1005,15 @@ function computeDay(nowMs) {
 
 /* ---------- UI: places ---------- */
 const sel = $("place");
-for (const p of PLACES) sel.add(new Option(p.name, p.id));
-sel.add(new Option("Mi ubicación", "geo"));
-sel.add(new Option("Coordenadas…", "custom"));
+for (const p of PLACES) sel.add(new Option(t("city." + p.id), p.id));
+sel.add(new Option(t("myLocation"), "geo"));
+sel.add(new Option(t("coordinatesMenu"), "custom"));
 function syncPlaceUI() {
   const p = state.place;
   sel.value = PLACES.some(x => x.id === p.id) ? p.id : (p.id === "geo" ? "geo" : "custom");
   $("custom").hidden = sel.value !== "custom";
   $("lat").value = p.lat.toFixed(2); $("lon").value = p.lon.toFixed(2);
-  $("tzNote").textContent = "Hora de " + p.tz.replace(/_/g, " ").split("/").pop();
+  $("tzNote").textContent = t("timeIn", { city: p.tz.replace(/_/g, " ").split("/").pop() });
   day = null; thumbKey = "";
 }
 function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); weatherPlaceChanged(); }
@@ -948,17 +1021,17 @@ sel.addEventListener("change", () => {
   $("geoNote").hidden = true;
   const v = sel.value;
   if (v === "custom") {
-    setPlace({ id: "custom", name: "Coordenadas", lat: state.place.lat, lon: state.place.lon, tz: viewerTz });
+    setPlace({ id: "custom", name: t("coordinates"), lat: state.place.lat, lon: state.place.lon, tz: viewerTz });
   } else if (v === "geo") {
     const fail = () => {
       $("geoNote").hidden = false;
-      $("geoNote").textContent = "El navegador no compartió tu ubicación. Elegí una ciudad o escribí tus coordenadas.";
+      $("geoNote").textContent = t("geoDenied");
       syncPlaceUI();
     };
     if (!navigator.geolocation) return fail();
     try {
       navigator.geolocation.getCurrentPosition(
-        pos => setPlace({ id: "geo", name: "Mi ubicación", lat: pos.coords.latitude, lon: pos.coords.longitude, tz: viewerTz }),
+        pos => setPlace({ id: "geo", name: t("myLocation"), lat: pos.coords.latitude, lon: pos.coords.longitude, tz: viewerTz }),
         fail, { timeout: 8000, maximumAge: 36e5 });
     } catch { fail(); }
   } else {
@@ -968,7 +1041,7 @@ sel.addEventListener("change", () => {
 for (const id of ["lat", "lon"]) $(id).addEventListener("change", () => {
   const lat = clamp(parseFloat($("lat").value) || 0, -89.9, 89.9);
   const lon = clamp(parseFloat($("lon").value) || 0, -180, 180);
-  setPlace({ id: "custom", name: "Coordenadas", lat, lon, tz: viewerTz });
+  setPlace({ id: "custom", name: t("coordinates"), lat, lon, tz: viewerTz });
 });
 
 /* ---------- UI: scenes and thumbnails ---------- */
@@ -1003,7 +1076,7 @@ SCENES.forEach((s, i) => {
   const b = document.createElement("button");
   b.className = "scene"; b.type = "button"; b.setAttribute("aria-pressed", "false");
   const cv = document.createElement("canvas"); cv.width = THUMB_W; cv.height = THUMB_H;
-  const lbl = document.createElement("span"); lbl.textContent = s.name;
+  const lbl = document.createElement("span"); lbl.textContent = t("scene." + s.id);
   b.append(cv, lbl);
   b.addEventListener("click", () => selectScene(i));
   scenesEl.appendChild(b);
@@ -1060,7 +1133,7 @@ function drawFlat(L, minute) {
 }
 function selectScene(i) {
   state.sceneIdx = i; store.set("scene", SCENES[i].id);
-  $("sceneName").textContent = SCENES[i].name;
+  $("sceneName").textContent = t("scene." + SCENES[i].id);
   [...scenesEl.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
   if (gl) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAp);
@@ -1110,15 +1183,15 @@ function showWeather() {
   if (!weather.on) return;
   const w = weatherNow();
   let text;
-  if (w && Date.now() - w.at <= WEATHER_STALE_MS) text = `Clima real: ${weatherShade(w).label.toLowerCase()}, ${Math.round(w.cover)} % de nubes. `;
-  else if (weather.failed) text = "No pude leer el clima (¿sin conexión?), así que la luz sigue como con el cielo despejado. ";
-  else text = "Buscando el clima… ";
-  if (state.mode !== "live") text += "Se ve solo con la hora en vivo. ";
+  if (w && Date.now() - w.at <= WEATHER_STALE_MS) text = t("weatherNow", { label: t("sky." + weatherShade(w).label), cover: Math.round(w.cover) });
+  else if (weather.failed) text = t("weatherFailed");
+  else text = t("weatherLooking");
+  if (state.mode !== "live") text += t("weatherLiveOnly");
   weatherNote.textContent = text;
   const credit = document.createElement("a");
   credit.href = "https://open-meteo.com/"; credit.target = "_blank"; credit.rel = "noopener";
-  credit.textContent = "Datos de Open-Meteo";
-  weatherNote.append(credit, ". Para eso se envía tu ubicación aproximada (a unos 10 km) cada 30 minutos.");
+  credit.textContent = t("weatherCredit");
+  weatherNote.append(credit, t("weatherPrivacy"));
 }
 function weatherPlaceChanged() { if (weather.on) { checkWeather(); showWeather(); } }
 weatherBtn.addEventListener("click", () => {
@@ -1142,7 +1215,7 @@ checkWeather();
 function setMode(m) {
   state.mode = m;
   $("playBtn").setAttribute("aria-pressed", String(m === "play"));
-  $("mode").textContent = m === "live" ? "En vivo" : m === "play" ? "Día acelerado" : "Simulado";
+  $("mode").textContent = t(m === "live" ? "modeLive" : m === "play" ? "modePlay" : "modeSim");
   if (weather.on) showWeather();
 }
 range.addEventListener("input", () => { state.manualMin = +range.value; setMode("manual"); });

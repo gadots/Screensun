@@ -27,3 +27,22 @@ export function weatherMath() {
   const body = `${helpers}${m[1]}\nreturn { WEATHER_API, WEATHER_EVERY_MS, WEATHER_STALE_MS, weatherUrl, parseWeather, weatherShade, weatherTarget };`;
   return new Function(body)();
 }
+
+/** The block between the i18n markers: the page's text tables and its language helpers (#19). */
+export function i18n() {
+  const m = page.match(/\/\/ ---- i18n:start[^\n]*\n([\s\S]*?)\/\/ ---- i18n:end/);
+  if (!m) throw new Error("i18n markers not found in web/index.html");
+  return new Function(`${m[1]}\nreturn { STRINGS, pickLang, translate };`)();
+}
+
+/** A macOS .strings file as a list of [key, value] pairs, in order (duplicates kept, so tests can find them). */
+export function parseStrings(text) {
+  const body = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const unq = s => s.replace(/\\(["\\nt])/g, (_, c) => ({ n: "\n", t: "\t" }[c] ?? c));
+  const pairs = [];
+  const re = /"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;/g;
+  for (const m of body.matchAll(re)) pairs.push([unq(m[1]), unq(m[2])]);
+  const leftover = body.replace(re, "").trim();
+  if (leftover) throw new Error(`unparsed text in .strings file: ${leftover.slice(0, 80)}`);
+  return pairs;
+}

@@ -42,7 +42,7 @@ final class Settings {
     }
 
     var manualPlace: Place? {
-        get { decode(Place.self, Key.manualPlace) }
+        get { decode(Place.self, Key.manualPlace).map(Catalog.listed) }
         set { encode(newValue, Key.manualPlace); changed() }
     }
 

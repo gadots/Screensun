@@ -92,7 +92,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         guard let location = locations.last else { return }
         let lat = (location.coordinate.latitude * 100).rounded() / 100   // keep it coarse
         let lon = (location.coordinate.longitude * 100).rounded() / 100
-        let fallback = Place(name: "Mi ubicación", latitude: lat, longitude: lon, timeZone: TimeZone.current.identifier)
+        let fallback = Place(name: L10n.text("My Location"), latitude: lat, longitude: lon, timeZone: TimeZone.current.identifier)
         geocoder.reverseGeocodeLocation(location) { [weak self] marks, _ in
             var place = fallback
             if let mark = marks?.first {

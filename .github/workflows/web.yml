@@ -1,13 +1,13 @@
 name: web
 
-# Unit tests for the sun math and the scene and city lists (#15). They run on Linux, so every PR
+# Unit tests for the sun math, the scene and city lists (#15) and the English and Spanish text (#19). They run on Linux, so every PR
 # gets them without using macOS minutes; the Mac tests stay on demand (see mac.yml and docs/QA.md).
 on:
   pull_request:
-    paths: ["web/**", "mac/Shared/Catalog.swift", ".github/workflows/web.yml"]
+    paths: ["web/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
   push:
     branches: [main]
-    paths: ["web/**", "mac/Shared/Catalog.swift", ".github/workflows/web.yml"]
+    paths: ["web/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
