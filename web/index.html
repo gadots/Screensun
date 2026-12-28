@@ -302,6 +302,17 @@ function sunDay(y, m, d, lat, lon, tz) {
 }
 // ---- sun-math:end ----
 
+// ---- capture-size:start (web/tests/capture.test.mjs runs this block on its own) ----
+// Pixel size of a lock screen still (#18): the display's own pixels (points × its scale, 2 on Retina),
+// not the 1.5× the live scene is capped at, and never past what the GPU or canvas can hold.
+function captureSize(w, h, scale, maxDim) {
+  const s = isFinite(+scale) && +scale >= 1 ? Math.min(+scale, 4) : 1;
+  const W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s));
+  const k = Math.min(1, maxDim / Math.max(W, H));
+  return { w: Math.max(1, Math.floor(W * k)), h: Math.max(1, Math.floor(H * k)) };
+}
+// ---- capture-size:end ----
+
 // ---- weather:start (web/tests/weather.test.mjs runs this block on its own, with smooth() and clamp()) ----
 /* ---------- Real weather (#21, prototype): Open-Meteo, no API key, optional, never in the Mac app yet ---------- */
 const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
@@ -1020,9 +1031,11 @@ function drawThumbs(pos) {
 // The simple scene: the thumbnail's picture at screen size, lit for the time of day. It only
 // changes when the minute does, so it costs next to nothing.
 let flatMask = null, flatMaskKey = "", flatLayer = null;
+let flatSize = null; // set only while capture() draws a full-size still
 function drawFlat(L, minute) {
   const scale = Math.min(1, 1280 / Math.max(1, innerWidth));
-  const W = Math.max(1, Math.round(innerWidth * scale)), H = Math.max(1, Math.round(innerHeight * scale));
+  const W = flatSize ? flatSize.w : Math.max(1, Math.round(innerWidth * scale));
+  const H = flatSize ? flatSize.h : Math.max(1, Math.round(innerHeight * scale));
   const key = [minute, state.sceneIdx, W, H, state.place.lat, state.place.lon, weather.k.toFixed(2)].join("|");
   if (key === flatKey) return;
   flatKey = key;
@@ -1247,11 +1260,31 @@ window.screensun = {
   setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
   scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
   // Draws one frame right now (even while paused) and returns it as a JPEG data URL, for the lock screen.
-  capture() {
+  // scale is the display's backing scale (2 on Retina): the still is drawn at the display's own pixels,
+  // then the canvas goes back to its live size and is drawn again in the same task, so the live
+  // scene never shows a blank or resized frame (#18).
+  capture(scale) {
+    const now = performance.now();
     flatKey = "";
-    render(performance.now());
-    if (gl) return canvas.toDataURL("image/jpeg", 0.92);
-    return flat ? flat.toDataURL("image/jpeg", 0.92) : null;
+    if (gl) {
+      const dims = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+      const max = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), dims[0], dims[1]);
+      const size = captureSize(innerWidth, innerHeight, scale, max);
+      const live = { w: canvas.width, h: canvas.height };
+      const bigger = size.w > live.w || size.h > live.h;
+      if (bigger) { canvas.width = size.w; canvas.height = size.h; gl.viewport(0, 0, size.w, size.h); }
+      render(now);
+      const url = canvas.toDataURL("image/jpeg", 0.92);
+      if (bigger) { canvas.width = live.w; canvas.height = live.h; gl.viewport(0, 0, live.w, live.h); render(now); }
+      return url;
+    }
+    if (!flat) return null;
+    flatSize = captureSize(innerWidth, innerHeight, scale, 8192);
+    render(now);
+    const url = flat.toDataURL("image/jpeg", 0.92);
+    flatSize = null; flatKey = "";
+    render(now);
+    return url;
   },
   renderer() { return gl ? "webgl" : "flat"; },
 };

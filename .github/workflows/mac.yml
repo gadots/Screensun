@@ -237,6 +237,11 @@ jobs:
           if [ -n "$pic" ]; then
             cp "$pic" lockscreen.jpg
             row "Lock screen picture" "$(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/")"
+            # #18: the still has the display's own pixels, not the 1.5x the live scene is capped at.
+            want=$(swift mac/ci/screenpixels.swift)
+            got=$(swift mac/ci/probe.swift lockscreen.jpg | cut -d' ' -f1)
+            if [ "$got" = "$want" ]; then row "Lock screen picture at the display's resolution" "✅ $got"
+            else row "Lock screen picture at the display's resolution" "❌ $got, display is $want"; fail=1; fi
           fi
 
           # Quitting gives the user's picture back.
