@@ -44,7 +44,7 @@ A release only gets the zip attached when all three pass.
 | Welcome on first launch | `mac/ci/welcome.swift` finds the welcome window (600 wide); the app log has no location request before it (#7) | Yes |
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
 | Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
-| Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
+| Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it. The JPEG must have the display's own pixels (`mac/ci/screenpixels.swift`), not the live scene's 1.5× (#18) | Yes |
 | Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
 | Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | Simple scene without WebGL | Relaunch with `--args -debugNoWebGL YES -debugTime 720 -lockScreen YES`: the page reports the simple scene, the desktop and the saved lock screen picture are not a flat colour, and quitting restores the original picture (#29). The "Renderer" row shows what each runner draws for real (the Intel runner has no WebGL) | Yes |
@@ -83,7 +83,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Turn on "Usar en la pantalla de bloqueo…": the alert explains it; Cancel changes nothing | | | | |
 | With a dynamic or Aerial wallpaper: the alert warns; turning the option off brings it back or the warning was right | | | | |
 | Several Spaces with different pictures: turn the option on, lock, then off and quit; note which picture each Space ends with | | | | |
-| Lock and unlock; lock screen picture matches the scene | | | | |
+| Lock and unlock; lock screen picture matches the scene and looks sharp on Retina (#18) | | | | |
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |
