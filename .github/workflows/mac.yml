@@ -391,6 +391,33 @@ jobs:
           rm -f "$dir/location-access"
           if [ $fail -ne 0 ]; then echo "::error title=Denied location (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: City search
+        run: |
+          # #16: search a city with Apple Maps, follow its sun and remember it.
+          # It runs after the place checks above, because it leaves Rosario as the chosen city.
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          prefs="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Preferences/app.screensun.Screensun.plist"
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          : > "$status" 2>/dev/null || true
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugShowCitySearch YES -debugCitySearchQuery Rosario
+          for i in $(seq 1 60); do grep -qE "city chosen|city search failed" "$status" 2>/dev/null && break; sleep 0.5; done
+          sleep 3
+          screencapture -x citysearch.png || true
+          pkill -TERM -x Screensun || true; wait_quit || true
+          chosen=$(grep -oE 'city chosen .*' "$status" | head -n 1)
+          if [ -z "$chosen" ] && grep -q "city search failed" "$status"; then
+            # The runner may not reach Apple Maps; that's not this app's bug.
+            row "City search" "⚠️ not tested: $(grep -oE 'city search failed.*' "$status" | head -n 1)"
+          elif echo "$chosen" | grep -q "Rosario.*(America/Argentina/" \
+               && grep -q "place Rosario.* from the chosen city" "$status" \
+               && plutil -extract recentPlaces raw "$prefs" >/dev/null 2>&1; then
+            row "City search" "✅ ${chosen#city chosen }, used for the light and kept in the recent cities"
+          else
+            row "City search" "❌ $(tr '\n' ' ' < "$status")"
+            echo "::error title=City search (${{ matrix.runner }})::see the results table"; exit 1
+          fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -418,6 +445,7 @@ jobs:
             desktop.png
             lockscreen.jpg
             welcome.png
+            citysearch.png
             saver.png
             simple.png
             simple-lockscreen.jpg

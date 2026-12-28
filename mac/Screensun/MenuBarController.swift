@@ -8,6 +8,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var restoreWallpapers: () -> Void
         var picturesMayNotRestore: () -> Bool
         var showWelcome: () -> Void
+        var searchCity: () -> Void
         var drawsSimpleScene: () -> Bool
     }
 
@@ -76,10 +77,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let auto = item(autoTitle, #selector(chooseAutomaticPlace))
         // #12: never show a location the app can't read as if it were working.
         auto.state = needsPermission ? .mixed : (settings.usesAutomaticLocation ? .on : .off)
+        let manual = settings.usesAutomaticLocation ? nil : settings.manualPlace
         placeMenu.addItem(auto)
         if needsPermission {
             let using = current.source == .chosen
-                ? "Mientras tanto uso \(current.place.name), la ciudad que elegiste"
+                ? "Mientras tanto uso \(current.place.label), la ciudad que elegiste"
                 : "Mientras tanto uso \(current.place.name), por tu zona horaria"
             let note = NSMenuItem(title: using, action: nil, keyEquivalent: "")
             note.isEnabled = false
@@ -89,20 +91,36 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             allow.indentationLevel = 1
             placeMenu.addItem(allow)
         }
+        // Cities found by search (#16), newest first. A chosen one that isn't listed stays at the top too.
+        var recents = settings.recentPlaces
+        if let manual, !Catalog.places.contains(manual), !recents.contains(where: { $0.isSameCity(as: manual) }) {
+            recents.insert(manual, at: 0)
+        }
+        if !recents.isEmpty {
+            placeMenu.addItem(.separator())
+            for place in recents {
+                let item = item(place.label, #selector(chooseRecentPlace(_:)))
+                item.representedObject = try? JSONEncoder().encode(place)
+                item.state = manual.map { $0.isSameCity(as: place) } == true ? .on : .off
+                placeMenu.addItem(item)
+            }
+        }
         placeMenu.addItem(.separator())
         for (index, place) in Catalog.places.enumerated() {
             let item = item(place.name, #selector(choosePlace(_:)))
             item.tag = index
-            item.state = !settings.usesAutomaticLocation && settings.manualPlace == place ? .on : .off
+            item.state = manual == place ? .on : .off
             placeMenu.addItem(item)
         }
+        placeMenu.addItem(.separator())
+        placeMenu.addItem(item("Buscar ciudad…", #selector(searchCity)))
         let placeTitle: String
         if needsPermission {
-            placeTitle = "Lugar: \(current.place.name) (falta el permiso de ubicación)"
+            placeTitle = "Lugar: \(current.place.label) (falta el permiso de ubicación)"
         } else if current.source == .timeZone {
-            placeTitle = "Lugar: \(current.place.name) (por tu zona horaria)"
+            placeTitle = "Lugar: \(current.place.label) (por tu zona horaria)"
         } else {
-            placeTitle = "Lugar: \(current.place.name)"
+            placeTitle = "Lugar: \(current.place.label)"
         }
         let placeItem = NSMenuItem(title: placeTitle, action: nil, keyEquivalent: "")
         placeItem.submenu = placeMenu
@@ -160,8 +178,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func choosePlace(_ sender: NSMenuItem) {
         guard Catalog.places.indices.contains(sender.tag) else { return }
-        settings.manualPlace = Catalog.places[sender.tag]
+        useCity(Catalog.places[sender.tag])
+    }
+
+    @objc private func chooseRecentPlace(_ sender: NSMenuItem) {
+        guard let data = sender.representedObject as? Data,
+              let place = try? JSONDecoder().decode(Place.self, from: data) else { return }
+        useCity(place)
+    }
+
+    @objc private func searchCity() {
+        actions.searchCity()
+    }
+
+    /// Follow a city chosen by hand: from the list, the recent ones or the search window (#16).
+    func useCity(_ place: Place) {
+        settings.manualPlace = place
         settings.usesAutomaticLocation = false
+        settings.remember(place)
     }
 
     @objc private func togglePause() {
