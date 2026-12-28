@@ -10,6 +10,7 @@ Fondo de pantalla vivo: luz del sol que entra por una ventana y cae sobre una pa
 - La pared se tiñe según la hora: granate al amanecer, terracota de día, marrón de noche (con una luz tenue que deja ver la ventana).
 - 7 escenas procedurales: Limonero, Arco (con una botella de vidrio que tiñe la luz de ámbar), Persiana, Follaje (luz entre hojas), Agua (reflejos), Lluvia (gotas en el vidrio) y Prisma.
 - Barra de 24 h con salida y puesta del sol, botón "Ahora" y modo "Ver el día entero".
+- Botón "Clima real" (prototipo, apagado de entrada): con datos de Open-Meteo, la luz se pone gris con las nubes, la lluvia o la niebla de ahora. Para eso manda la ubicación redondeada a unos 10 km cada 30 minutos. Detalles en [`docs/weather.md`](docs/weather.md).
 - Tocá la pared o apretá `H` para ocultar los controles. `#t-1830` en la URL fija la hora (útil para pruebas).
 
 Abrilo directo en el navegador: `open web/index.html`.

@@ -209,9 +209,12 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
   <div class="actions">
     <button class="btn" id="nowBtn" type="button">Ahora</button>
     <button class="btn" id="playBtn" type="button" aria-pressed="false">Ver el día entero</button>
+    <button class="btn" id="weatherBtn" type="button" aria-pressed="false" title="Nubes y lluvia de ahora, con datos de Open-Meteo">Clima real</button>
     <span class="spacer"></span>
     <button class="btn" id="hideBtn" type="button" title="Tecla H">Ocultar</button>
   </div>
+
+  <div class="note" id="weatherNote" hidden aria-live="polite"></div>
 
   <div class="scenes" id="scenes" role="group" aria-label="Escenas"></div>
 </section>
@@ -298,6 +301,43 @@ function sunDay(y, m, d, lat, lon, tz) {
   return { alts, rise, set };
 }
 // ---- sun-math:end ----
+
+// ---- weather:start (web/tests/weather.test.mjs runs this block on its own, with smooth() and clamp()) ----
+/* ---------- Real weather (#21, prototype): Open-Meteo, no API key, optional, never in the Mac app yet ---------- */
+const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
+const WEATHER_EVERY_MS = 30 * 60e3;   // ask again after 30 minutes
+const WEATHER_STALE_MS = 3 * 3600e3;  // after 3 hours without news, go back to a clear sky
+// One decimal (about 10 km) is all the light needs, and it's all that leaves the device.
+function weatherUrl(lat, lon) {
+  const r = v => (Math.round(v * 10) / 10).toFixed(1);
+  return `${WEATHER_API}?latitude=${r(lat)}&longitude=${r(lon)}&current=cloud_cover,precipitation,weather_code&timezone=GMT`;
+}
+// The answer's `current` block, checked: null if anything is missing or out of range.
+function parseWeather(json, nowMs) {
+  const c = json && json.current;
+  if (!c) return null;
+  const cover = Number(c.cloud_cover), precip = Number(c.precipitation ?? 0), code = Number(c.weather_code ?? -1);
+  if (!isFinite(cover) || cover < 0 || cover > 100 || !isFinite(precip) || precip < 0) return null;
+  return { cover, precip, code: isFinite(code) ? code : -1, at: nowMs };
+}
+// WMO weather codes (open-meteo.com/en/docs): 45-48 fog, 51-67 drizzle and rain, 71-77 snow, 80-99 showers and storms.
+function weatherShade(w) {
+  if (!w) return { overcast: 0, label: "" };
+  const wet = w.precip >= 0.1 || (w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 99);
+  const snow = w.code >= 71 && w.code <= 77;
+  const fog = w.code === 45 || w.code === 48;
+  // A few clouds barely change a sunbeam; from about 90 % the sky is grey and the patch on the wall goes soft.
+  const overcast = wet || snow || fog ? 1 : smooth(25, 90, clamp(w.cover, 0, 100));
+  const label = wet ? "Lluvia" : snow ? "Nieve" : fog ? "Niebla"
+    : w.cover < 20 ? "Despejado" : w.cover < 60 ? "Algo nublado" : w.cover < 90 ? "Nublado" : "Cubierto";
+  return { overcast, label };
+}
+// How much of the weather to show right now: only the live light, and only while the data is fresh.
+function weatherTarget(w, nowMs, live) {
+  if (!w || !live || nowMs - w.at > WEATHER_STALE_MS) return 0;
+  return weatherShade(w).overcast;
+}
+// ---- weather:end ----
 const pad = n => String(n).padStart(2, "0");
 const hhmm = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return pad(Math.floor(mins / 60)) + ":" + pad(mins % 60); };
 
@@ -798,7 +838,8 @@ const NIGHT_COL_COOL = [0.55, 0.7, 1.0];
 const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
 
-function lightFor(pos, lat, scene) {
+// clouds: 0 for a clear sky, 1 for a fully grey one (the "Lluvia" scene, or real weather, #21).
+function lightFor(pos, lat, scene, clouds = 0) {
   const windowAz = lat < 0 ? 0 : 180; // the window faces the equator
   const rel = ((pos.bearing - windowAz + 540) % 360) - 180;
   const facing = smooth(165, 125, Math.abs(rel));
@@ -820,14 +861,15 @@ function lightFor(pos, lat, scene) {
   sc = sc.map((v, i) => v + nightCol[i] * nightStrength * (scene.cool ? 0.9 : 1));
   let amb = ramp(scene.cool ? AMB_COOL : AMB, pos.alt);
   const albedo = scene.cool ? ALBEDO_COOL : ALBEDO;
-  if (scene.overcast) { // grey sky: weaker, desaturated sun and a flatter room
+  const grey = scene.overcast ? 1 : clamp(clouds, 0, 1);
+  if (grey > 0) { // grey sky: weaker, desaturated sun and a flatter room
     const lum = sc[0] * 0.3 + sc[1] * 0.55 + sc[2] * 0.15;
-    sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65) * 0.62);
+    sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65 * grey) * lerp(1, 0.62, grey));
     const al = amb[0] * 0.3 + amb[1] * 0.55 + amb[2] * 0.15;
-    amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45));
+    amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45 * grey));
   }
   const inc = lerp(0.6, 1.0, -S[2]);
-  const blurK = (0.004 + 0.009 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
+  const blurK = (0.004 + 0.009 * low + 0.012 * night) * lerp(1, 1.7, grey);
   const tG = -C[2] / S[2];
   const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
   const wallDisp = amb.map((v, i) => tone(albedo[i] * v));
@@ -890,7 +932,7 @@ function syncPlaceUI() {
   $("tzNote").textContent = "Hora de " + p.tz.replace(/_/g, " ").split("/").pop();
   day = null; thumbKey = "";
 }
-function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); }
+function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); weatherPlaceChanged(); }
 sel.addEventListener("change", () => {
   $("geoNote").hidden = true;
   const v = sel.value;
@@ -981,7 +1023,7 @@ let flatMask = null, flatMaskKey = "", flatLayer = null;
 function drawFlat(L, minute) {
   const scale = Math.min(1, 1280 / Math.max(1, innerWidth));
   const W = Math.max(1, Math.round(innerWidth * scale)), H = Math.max(1, Math.round(innerHeight * scale));
-  const key = [minute, state.sceneIdx, W, H, state.place.lat, state.place.lon].join("|");
+  const key = [minute, state.sceneIdx, W, H, state.place.lat, state.place.lon, weather.k.toFixed(2)].join("|");
   if (key === flatKey) return;
   flatKey = key;
   if (flat.width !== W || flat.height !== H) { flat.width = W; flat.height = H; }
@@ -1022,10 +1064,73 @@ function currentMinutes(nowMs) {
   const p = partsIn(nowMs, state.place.tz);
   return p.h * 60 + p.min + p.s / 60;
 }
+/* ---------- Real weather toggle (#21, prototype; the Mac app never turns it on) ---------- */
+const weather = { on: !EMBED && store.get("weather") === "1", data: null, key: "", asked: 0, failed: false, k: 0, lastStep: 0 };
+const weatherBtn = $("weatherBtn"), weatherNote = $("weatherNote");
+const weatherKey = () => state.place.lat.toFixed(1) + "|" + state.place.lon.toFixed(1);
+const weatherNow = () => (weather.key === weatherKey() ? weather.data : null);
+async function fetchWeather() {
+  const key = weatherKey();
+  weather.asked = Date.now();
+  try {
+    const r = await fetch(weatherUrl(state.place.lat, state.place.lon), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = parseWeather(await r.json(), Date.now());
+    if (!d) throw new Error("unexpected answer");
+    if (key !== weatherKey()) return; // the place changed while asking
+    weather.data = d; weather.key = key; weather.failed = false;
+  } catch (e) {
+    weather.failed = true;
+  }
+  showWeather();
+}
+function checkWeather() {
+  if (!weather.on) return;
+  const w = weatherNow(), now = Date.now();
+  const due = !w || now - w.at > WEATHER_EVERY_MS;
+  // After a failure, wait 5 minutes before asking again.
+  if (due && now - weather.asked > (weather.failed ? 5 * 60e3 : 20e3)) fetchWeather();
+}
+function showWeather() {
+  weatherBtn.setAttribute("aria-pressed", String(weather.on));
+  weatherNote.hidden = !weather.on;
+  if (!weather.on) return;
+  const w = weatherNow();
+  let text;
+  if (w && Date.now() - w.at <= WEATHER_STALE_MS) text = `Clima real: ${weatherShade(w).label.toLowerCase()}, ${Math.round(w.cover)} % de nubes. `;
+  else if (weather.failed) text = "No pude leer el clima (¿sin conexión?), así que la luz sigue como con el cielo despejado. ";
+  else text = "Buscando el clima… ";
+  if (state.mode !== "live") text += "Se ve solo con la hora en vivo. ";
+  weatherNote.textContent = text;
+  const credit = document.createElement("a");
+  credit.href = "https://open-meteo.com/"; credit.target = "_blank"; credit.rel = "noopener";
+  credit.textContent = "Datos de Open-Meteo";
+  weatherNote.append(credit, ". Para eso se envía tu ubicación aproximada (a unos 10 km) cada 30 minutos.");
+}
+function weatherPlaceChanged() { if (weather.on) { checkWeather(); showWeather(); } }
+weatherBtn.addEventListener("click", () => {
+  weather.on = !weather.on;
+  store.set("weather", weather.on ? "1" : "");
+  if (weather.on) { weather.asked = 0; weather.failed = false; checkWeather(); }
+  showWeather();
+});
+setInterval(() => { if (weather.on) { checkWeather(); showWeather(); } }, 60e3);
+// The light eases into a new sky over a few seconds instead of jumping.
+function weatherStep(now, live) {
+  const target = weather.on ? weatherTarget(weatherNow(), Date.now(), live) : 0;
+  const dt = weather.lastStep ? Math.min(1000, now - weather.lastStep) : 1000;
+  weather.lastStep = now;
+  weather.k += (target - weather.k) * Math.min(1, dt / 3000);
+  if (Math.abs(target - weather.k) < 0.002) weather.k = target;
+}
+showWeather();
+checkWeather();
+
 function setMode(m) {
   state.mode = m;
   $("playBtn").setAttribute("aria-pressed", String(m === "play"));
   $("mode").textContent = m === "live" ? "En vivo" : m === "play" ? "Día acelerado" : "Simulado";
+  if (weather.on) showWeather();
 }
 range.addEventListener("input", () => { state.manualMin = +range.value; setMode("manual"); });
 $("nowBtn").addEventListener("click", () => setMode("live"));
@@ -1076,7 +1181,8 @@ function render(now) {
   const ms = msFromLocal(d.y, d.m, d.d, mins, state.place.tz);
   const pos = sunPosition(ms, state.place.lat, state.place.lon);
   const sc = SCENES[state.sceneIdx];
-  const L = lightFor(pos, state.place.lat, sc);
+  weatherStep(now, state.mode === "live");
+  const L = lightFor(pos, state.place.lat, sc, weather.k);
 
   const shown = Math.floor(mins);
   if (shown !== lastUiMin) {
