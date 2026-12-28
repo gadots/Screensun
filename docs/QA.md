@@ -11,6 +11,7 @@ Two parts: what CI checks on every change, and what still needs a person on a re
 |---|---|
 | `sun.test.mjs` | Sunrise and sunset from the page's sun math (the block between the `sun-math` markers in `web/index.html`) match NOAA's sunrise equation within 4 minutes, for 7 cities (both hemispheres and the equator) on both equinoxes and solstices; polar night and midnight sun in Tromsø; noon altitude; the sun due north at noon in Buenos Aires and due south in Madrid; sunrise moving by an hour on daylight saving days |
 | `catalog.test.mjs` | The scenes (ids, names, order) and the cities (names, coordinates, time zones) in `mac/Shared/Catalog.swift` match `SCENES` and `PLACES` in `web/index.html`, and the app's default scene exists on the page |
+| `weather.test.mjs` | The real-weather prototype (#21, block between the `weather` markers): the Open-Meteo request asks for current clouds, precipitation and weather code with the place rounded to one decimal and no key; bad answers are rejected; more clouds never brighten the sky; rain, snow and fog are fully overcast; the weather shows only in the live light and is dropped after 3 hours |
 
 Run them locally with `node --test web/tests/*.test.mjs` (Node 20 or later, no install).
 
