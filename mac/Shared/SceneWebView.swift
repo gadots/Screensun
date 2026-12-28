@@ -89,9 +89,13 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
 
     /// One frame of the scene as JPEG data, drawn by the page itself (a WebGL canvas can come out
     /// empty in a WKWebView snapshot). Falls back to a WebKit snapshot if the page cannot answer.
-    func captureJPEG(width: CGFloat, completion: @escaping (Data?) -> Void) {
+    /// - Parameters:
+    ///   - width: the display's width in points.
+    ///   - scale: the display's backing scale (2 on Retina), so the still has the display's own pixels (#18).
+    func captureJPEG(width: CGFloat, scale: CGFloat, completion: @escaping (Data?) -> Void) {
         guard isLoaded else { completion(nil); return }
-        evaluateJavaScript("window.screensun ? window.screensun.capture() : null") { [weak self] result, _ in
+        let s = scale.isFinite && scale >= 1 ? scale : 1
+        evaluateJavaScript("window.screensun ? window.screensun.capture(\(s)) : null") { [weak self] result, _ in
             if let url = result as? String, let comma = url.firstIndex(of: ","),
                let data = Data(base64Encoded: String(url[url.index(after: comma)...])), !data.isEmpty {
                 completion(data)

@@ -122,7 +122,7 @@ final class WallpaperController {
         for screen in NSScreen.screens {
             guard let window = windows[screen.displayID] else { continue }
             group.enter()
-            window.sceneView.captureJPEG(width: screen.frame.width) { data in
+            window.sceneView.captureJPEG(width: screen.frame.width, scale: screen.backingScaleFactor) { data in
                 if let data { results.append((screen, data)) }
                 group.leave()
             }

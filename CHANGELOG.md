@@ -17,6 +17,8 @@ Dates are when the version was published. See also the [releases](https://github
   and at 8 fps when the Mac is hot (#11, #32).
 - When location access is denied, the Place menu says so, uses the city you chose before or the one for your
   time zone, and opens System Settings to allow it. Allowing it later works without restarting (#12, #34).
+- The lock screen picture is drawn at the display's own resolution (twice as sharp on Retina), not at the
+  lower size the live scene uses to stay smooth (#18).
 
 ### Fixed
 - Macs without WebGL (some virtual machines and remote sessions) show a still version of the scene instead of
