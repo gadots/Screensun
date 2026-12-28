@@ -81,5 +81,8 @@ targets:
         PRODUCT_NAME: Screensun
         PRODUCT_MODULE_NAME: ScreensunSaver
         WRAPPER_EXTENSION: saver
+        # Keep thumbnail.png and thumbnail@2x.png as they are; by default Xcode merges them into one
+        # thumbnail.tiff, and System Settings looks for the PNGs (#8).
+        COMBINE_HIDPI_IMAGES: NO
         INSTALL_PATH: "$(HOME)/Library/Screen Savers"
         SKIP_INSTALL: YES

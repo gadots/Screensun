@@ -78,7 +78,7 @@ jobs:
         run: |
           app=build/Build/Products/Release/Screensun.app
           for f in Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/MacOS/Screensun; do
-            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
+            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; ls -la "$app/$(dirname "$f")" || true; exit 1; }
           done
           # #8: the app's own icon (Finder, Login Items, System Settings) and the screen saver's thumbnail.
           for f in Contents/Resources/AppIcon.icns Contents/Resources/Assets.car Contents/Resources/Screensun.saver/Contents/Resources/thumbnail.png Contents/Resources/Screensun.saver/Contents/Resources/thumbnail@2x.png; do
