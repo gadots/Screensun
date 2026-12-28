@@ -35,3 +35,6 @@ real position of the sun where you are. It also gives you a matching screen save
 
 Requires macOS 13 or later, on Apple silicon or Intel. To build it yourself, see [`mac/README.md`](mac/README.md)
 (in Spanish). What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
+
+The app is in English and Spanish and follows your Mac's language. To use another language for Screensun
+only, go to **System Settings › General › Language & Region › Applications**.

@@ -1,0 +1,77 @@
+/* Spanish text of Screensun (#19). The keys are the English text used in the Swift code.
+   Placeholders: %@ is text, %lld a whole number; keep each one in the translation. */
+
+/* Menus, windows and the screen saver options */
+"Simple mode: this Mac can’t draw the moving light" = "Modo simple: esta Mac no puede dibujar la luz en movimiento";
+"WebGL isn’t available (this happens in some virtual machines, remote sessions and with graphics card problems). The background still follows the color of daylight." = "WebGL no está disponible (pasa en algunas máquinas virtuales, sesiones remotas o problemas de la placa de video). El fondo sigue el color de la luz del día.";
+"Scene: %@" = "Escena: %@";
+"Automatic" = "Automática";
+"Automatic (%@)" = "Automática (%@)";
+"Automatic (location permission needed)" = "Automática (falta el permiso de ubicación)";
+"Meanwhile using %@, the city you chose" = "Mientras tanto uso %@, la ciudad que elegiste";
+"Meanwhile using %@, from your time zone" = "Mientras tanto uso %@, por tu zona horaria";
+"Allow Location in System Settings…" = "Permitir la ubicación en Ajustes del Sistema…";
+"Place: %@" = "Lugar: %@";
+"Place: %@ (from your time zone)" = "Lugar: %@ (por tu zona horaria)";
+"Place: %@ (location permission needed)" = "Lugar: %@ (falta el permiso de ubicación)";
+"Pause Animation" = "Pausar la animación";
+"Use on Lock Screen" = "Usar en la pantalla de bloqueo";
+"Use on Lock Screen…" = "Usar en la pantalla de bloqueo…";
+"Open at Login" = "Abrir al iniciar sesión";
+"Install Screen Saver…" = "Instalar salvapantallas…";
+"Welcome…" = "Bienvenida…";
+"Quit Screensun" = "Salir de Screensun";
+"Use Screensun on the lock screen?" = "¿Usar Screensun en la pantalla de bloqueo?";
+"macOS doesn’t allow an animated lock screen, so Screensun sets a still picture of the scene as your desktop picture and updates it every 10 minutes. You don’t see it while the app is open, because the moving scene covers it." = "macOS no permite animar la pantalla de bloqueo, así que Screensun pone una imagen fija de la escena como fondo de escritorio y la actualiza cada 10 minutos. Mientras la app está abierta no la ves, porque la escena animada la tapa.";
+"Your current picture is saved and comes back when you turn this option off or quit Screensun." = "Tu fondo actual queda guardado y vuelve cuando apagues esta opción o cierres Screensun.";
+"Your current picture is a dynamic or animated macOS wallpaper, and it may not come back exactly the same. If that happens, choose it again in System Settings › Wallpaper." = "Tu fondo actual es dinámico o animado de macOS, y puede no volver exactamente igual. Si pasa, lo elegís de nuevo en Ajustes del Sistema › Fondo de pantalla.";
+"Cancel" = "Cancelar";
+"Couldn’t change Open at Login" = "No se pudo cambiar el inicio automático";
+"The screen saver wasn’t found" = "No se encontró el salvapantallas";
+"Download Screensun again." = "Volvé a descargar Screensun.";
+"Welcome to Screensun" = "Bienvenida a Screensun";
+"Your desktop, in sunlight" = "Tu escritorio, con la luz del sol";
+"Screensun puts a scene lit by the real sun on your desktop: the light changes color and angle through the day, depending on where you are. There are four short steps." = "Screensun pone en el fondo una escena con la luz del sol real: cambia de color y de ángulo a lo largo del día, según dónde estás. Son cuatro pasos cortos.";
+"Where are you?" = "¿Dónde estás?";
+"For the light to follow the sun in your city, Screensun needs your approximate location (to the city). It never leaves your Mac. If you prefer, choose a city." = "Para que la luz siga al sol de tu ciudad, Screensun necesita tu ubicación aproximada (a nivel de ciudad). No sale de tu Mac. Si preferís, elegí una ciudad.";
+"Use My Location" = "Usar mi ubicación";
+"City" = "Ciudad";
+"Choose This City" = "Elegir esta ciudad";
+"On the lock screen too?" = "¿También en la pantalla de bloqueo?";
+"macOS doesn’t allow an animated lock screen. If you turn this on, Screensun sets a still picture of the scene as your desktop picture and updates it every 10 minutes. Your current picture is saved and comes back when you turn it off or quit Screensun." = "macOS no permite animar la pantalla de bloqueo. Si activás esta opción, Screensun pone una imagen fija de la escena como fondo de escritorio y la actualiza cada 10 minutos. Tu fondo actual queda guardado y vuelve cuando la apagues o cierres Screensun.";
+"Your current picture is a dynamic or animated macOS wallpaper, and it may not come back exactly the same." = "Tu fondo actual es dinámico o animado de macOS, y puede no volver exactamente igual.";
+"Turned On" = "Activada";
+"You can turn it on later from the menu." = "Podés activarla después desde el menú.";
+"Two more things" = "Dos cosas más";
+"You can change both later from the menu." = "Las dos se pueden cambiar después desde el menú.";
+"Open Screensun at Login" = "Abrir Screensun al iniciar sesión";
+"Couldn’t change it: %@" = "No se pudo cambiar: %@";
+"System Settings asks you to confirm." = "Ajustes del Sistema te pide confirmarlo.";
+"Screensun lives in the menu bar" = "Screensun vive en la barra de menú";
+"Look for the little window of light at the top right of the screen. From there you change the scene and the place, pause the animation and see this welcome again. On a MacBook with a notch, if you don’t see it, other icons may be hiding it." = "Buscá la ventanita de luz arriba a la derecha de la pantalla. Desde ahí cambiás la escena y el lugar, pausás la animación y volvés a ver esta bienvenida. En una MacBook con notch, si no lo ves, puede estar tapado por otros íconos.";
+"Screensun icon" = "Ícono de Screensun";
+"Step %lld of %lld" = "Paso %1$lld de %2$lld";
+"Back" = "Atrás";
+"Skip" = "Saltear";
+"Done" = "Listo";
+"Start" = "Empezar";
+"Next" = "Siguiente";
+"From the time zone" = "Según la zona horaria";
+"Scene:" = "Escena:";
+"Place:" = "Lugar:";
+"The light follows the time of day at the chosen place." = "La luz sigue la hora del día del lugar elegido.";
+"My Location" = "Mi ubicación";
+
+/* Scene names and listed cities (looked up by their English name) */
+"Lemon Tree" = "Limonero";
+"Arch" = "Arco";
+"Blinds" = "Persiana";
+"Leaves" = "Follaje";
+"Water" = "Agua";
+"Rain" = "Lluvia";
+"Prism" = "Prisma";
+"Mexico City" = "Ciudad de México";
+"London" = "Londres";
+"New York" = "Nueva York";
+"Tokyo" = "Tokio";
+"Sydney" = "Sídney";

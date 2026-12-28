@@ -64,19 +64,19 @@ test("more clouds never give a brighter sky", () => {
 });
 
 test("rain, drizzle, showers, storms, snow and fog are fully overcast, whatever the cloud cover says", () => {
-  for (const [code, label] of [[51, "Lluvia"], [63, "Lluvia"], [81, "Lluvia"], [95, "Lluvia"], [73, "Nieve"], [45, "Niebla"], [48, "Niebla"]]) {
+  for (const [code, label] of [[51, "rain"], [63, "rain"], [81, "rain"], [95, "rain"], [73, "snow"], [45, "fog"], [48, "fog"]]) {
     const s = W.weatherShade(at(30, 0, code));
     assert.equal(s.overcast, 1, String(code));
     assert.equal(s.label, label, String(code));
   }
-  assert.equal(W.weatherShade(at(30, 0.4, 2)).label, "Lluvia");
+  assert.equal(W.weatherShade(at(30, 0.4, 2)).label, "rain");
 });
 
 test("labels follow the cloud cover", () => {
-  assert.equal(W.weatherShade(at(5)).label, "Despejado");
-  assert.equal(W.weatherShade(at(40)).label, "Algo nublado");
-  assert.equal(W.weatherShade(at(75)).label, "Nublado");
-  assert.equal(W.weatherShade(at(95)).label, "Cubierto");
+  assert.equal(W.weatherShade(at(5)).label, "clear");
+  assert.equal(W.weatherShade(at(40)).label, "partly");
+  assert.equal(W.weatherShade(at(75)).label, "cloudy");
+  assert.equal(W.weatherShade(at(95)).label, "overcast");
 });
 
 test("the weather shows only in the live light, and only while it's fresh", () => {

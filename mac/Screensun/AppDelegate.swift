@@ -17,6 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mayStartLocation: Bool { settings.hasSeenWelcome || locationExplained || !location.needsPermission }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Which language the menus use, with one translated item, so the tests can see it (#19).
+        StatusLog.note("language \(L10n.language): \(L10n.text("Quit Screensun"))")
         wallpaper.start()
 
         menuBar = MenuBarController(settings: settings, actions: .init(
