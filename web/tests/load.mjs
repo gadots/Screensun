@@ -13,3 +13,17 @@ export function sunMath() {
   const body = `const rad = Math.PI / 180;\n${m[1]}\nreturn { sunPosition, partsIn, offsetMin, msFromLocal, sunDay };`;
   return new Function(body)();
 }
+
+/** The block between the weather markers, with the page helpers it uses. */
+export function weatherMath() {
+  const m = page.match(/\/\/ ---- weather:start[^\n]*\n([\s\S]*?)\/\/ ---- weather:end/);
+  if (!m) throw new Error("weather markers not found in web/index.html");
+  // The page's own clamp() and smooth(), so the tests can't drift from them.
+  const helpers = ["clamp", "smooth"].map(name => {
+    const line = page.match(new RegExp(`^const ${name} = .*$`, "m"));
+    if (!line) throw new Error(`${name}() not found in web/index.html`);
+    return line[0];
+  }).join("\n") + "\n";
+  const body = `${helpers}${m[1]}\nreturn { WEATHER_API, WEATHER_EVERY_MS, WEATHER_STALE_MS, weatherUrl, parseWeather, weatherShade, weatherTarget };`;
+  return new Function(body)();
+}
