@@ -25,7 +25,9 @@ jobs:
       - name: Assemble the page
         run: |
           mkdir -p _site/scene
-          cp site/index.html site/preview.png site/icon.png _site/
+          # The landing page, the install guide (install/) and their pictures; not the script that draws preview.png.
+          cp -r site/. _site/
+          rm _site/make_preview.py
           # The scene is the app's own page. Opened on its own (Try it in your browser), it needs a doctype
           # and a viewport line for phones, which the app's web view doesn't.
           { printf '<!DOCTYPE html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'; cat web/index.html; } > _site/scene/index.html
