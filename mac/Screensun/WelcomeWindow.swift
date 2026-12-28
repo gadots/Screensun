@@ -35,7 +35,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         }
         let model = WelcomeModel(settings: settings, actions: actions) { [weak self] in self?.window?.close() }
         let root = WelcomeView(model: model, background: SceneBackground(settings: settings))
-        let window = WelcomeNSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
+        let window = KeyClosingWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                               styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = L10n.text("Welcome to Screensun")
@@ -268,8 +268,8 @@ struct SceneBackground: NSViewRepresentable {
     func updateNSView(_ nsView: SceneWebView, context: Context) {}
 }
 
-/// Esc and Command-W close the welcome (the app has no main menu to provide them).
-final class WelcomeNSWindow: NSWindow {
+/// Esc and Command-W close the welcome and the city search (the app has no main menu to provide them).
+final class KeyClosingWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) { close() }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {

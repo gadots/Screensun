@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarController?
     private var termSource: DispatchSourceSignal?
     private var welcome: WelcomeWindowController?
+    private var citySearch: CitySearchWindowController?
 
     private var locationExplained = false
     private var notedPlace = ""
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             restoreWallpapers: { [weak self] in self?.lockScreen.restoreOriginals() },
             picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
             showWelcome: { [weak self] in self?.welcome?.show() },
+            searchCity: { [weak self] in self?.citySearch?.show() },
             drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false }
         ))
 
@@ -40,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             installScreenSaver: { [weak self] in self?.menuBar?.installScreenSaver() },
             highlightMenuBarIcon: { [weak self] in self?.menuBar?.highlightIcon() }
         ))
+
+        citySearch = CitySearchWindowController { [weak self] place in self?.menuBar?.useCity(place) }
 
         location.onUpdate = { [weak self] place in
             self?.settings.lastKnownPlace = place
@@ -83,6 +87,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !settings.hasSeenWelcome {
             // Let the wallpaper windows appear first.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.welcome?.show() }
+        } else if UserDefaults.standard.bool(forKey: "debugShowCitySearch") {
+            // `-debugShowCitySearch YES` opens the city search at launch, for the automated tests (#16).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.citySearch?.show() }
         }
     }
 
@@ -105,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// One line in the log each time the place or its source changes.
     private func notePlace() {
         let (place, source) = settings.currentPlace
-        var line = "place \(place.name) from "
+        var line = "place \(place.label) from "
         switch source {
         case .location: line += "the location"
         case .chosen: line += "the chosen city"

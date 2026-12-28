@@ -75,3 +75,14 @@
 "New York" = "Nueva York";
 "Tokyo" = "Tokio";
 "Sydney" = "Sídney";
+
+/* City search (#16) */
+"Search City…" = "Buscar ciudad…";
+"Search City" = "Buscar ciudad";
+"Type a city, for example Rosario" = "Escribí una ciudad, por ejemplo Rosario";
+"Looking up the city…" = "Buscando la ciudad…";
+"The search uses Apple Maps. Your location isn’t sent." = "La búsqueda usa los mapas de Apple. Tu ubicación no se envía.";
+"I couldn’t find a city with that name." = "No encontré ninguna ciudad con ese nombre.";
+"I couldn’t search. Check your internet connection." = "No pude buscar. Revisá la conexión a internet.";
+"I couldn’t open that city. Try another one." = "No pude abrir esa ciudad. Probá con otra.";
+"I couldn’t find that city’s time zone. Try another one." = "No encontré la zona horaria de esa ciudad. Probá con otra.";

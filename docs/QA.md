@@ -47,12 +47,13 @@ A release only gets the zip attached when all three pass.
 | Welcome on first launch | `mac/ci/welcome.swift` finds the welcome window (600 wide); the app log has no location request before it (#7) | Yes |
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
 | Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
-| Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it | Yes |
+| Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it. The JPEG must have the display's own pixels (`mac/ci/screenpixels.swift`), not the live scene's 1.5× (#18) | Yes |
 | Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
 | Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | Simple scene without WebGL | Relaunch with `--args -debugNoWebGL YES -debugTime 720 -lockScreen YES`: the page reports the simple scene, the desktop and the saved lock screen picture are not a flat colour, and quitting restores the original picture (#29). The "Renderer" row shows what each runner draws for real (the Intel runner has no WebGL) | Yes |
 | Denied location | Relaunch with `--args -debugLocationAccess denied -debugTimeZone America/Argentina/Cordoba`: the light follows Buenos Aires and the app logs that location is denied; then a `location-access` file says `allowed` and `open` brings the app back: it uses the faked location (Córdoba) without a restart (#12) | Yes |
 | Languages | The Spanish `.strings` files are in the app and in the screen saver; launched with `--args -AppleLanguages "(en)"` the app logs "Quit Screensun", and with `"(es)"` it logs "Salir de Screensun" (#19) | Yes |
+| City search | Relaunch with `--args -debugShowCitySearch YES -debugCitySearchQuery Rosario`: the first Apple Maps result is picked, its time zone is an Argentine one, the light follows it ("from the chosen city") and it's saved in the recent cities. Runs after the place checks, because it leaves Rosario chosen. If the runner can't reach Apple Maps it's reported, not failed (#16) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
 The Intel runner has no WebGL, so there the app draws its simple scene (a still picture lit for the time of
@@ -78,6 +79,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
 | Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Simple mode" | | | | |
 | Location denied: in System Settings turn off Location Services for Screensun; the Place menu says "location permission needed", names the city it uses, and its Settings item opens Location Services. Turning it back on shows your city without quitting | | | | |
+| Place › Search City…: type a small city (for example Rafaela) and a city that exists in two countries (Córdoba); each shows its region; the chosen one is ticked under Place with its region, and the light matches its sunrise. Without internet the window says so. Esc and ⌘W close it | | | | |
 | Icon: Screensun shows its own icon in Finder, Applications, Login Items and the welcome window; the menu bar shows the window of light in light and dark mode; System Settings › Screen Saver shows its thumbnail | | | | |
 | Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
@@ -85,7 +87,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Turn on "Use on Lock Screen…": the alert explains it; Cancel changes nothing | | | | |
 | With a dynamic or Aerial wallpaper: the alert warns; turning the option off brings it back or the warning was right | | | | |
 | Several Spaces with different pictures: turn the option on, lock, then off and quit; note which picture each Space ends with | | | | |
-| Lock and unlock; lock screen picture matches the scene | | | | |
+| Lock and unlock; lock screen picture matches the scene and looks sharp on Retina (#18) | | | | |
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |

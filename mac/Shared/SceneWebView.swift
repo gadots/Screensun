@@ -90,9 +90,13 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
 
     /// One frame of the scene as JPEG data, drawn by the page itself (a WebGL canvas can come out
     /// empty in a WKWebView snapshot). Falls back to a WebKit snapshot if the page cannot answer.
-    func captureJPEG(width: CGFloat, completion: @escaping (Data?) -> Void) {
+    /// - Parameters:
+    ///   - width: the display's width in points.
+    ///   - scale: the display's backing scale (2 on Retina), so the still has the display's own pixels (#18).
+    func captureJPEG(width: CGFloat, scale: CGFloat, completion: @escaping (Data?) -> Void) {
         guard isLoaded else { completion(nil); return }
-        evaluateJavaScript("window.screensun ? window.screensun.capture() : null") { [weak self] result, _ in
+        let s = scale.isFinite && scale >= 1 ? scale : 1
+        evaluateJavaScript("window.screensun ? window.screensun.capture(\(s)) : null") { [weak self] result, _ in
             if let url = result as? String, let comma = url.firstIndex(of: ","),
                let data = Data(base64Encoded: String(url[url.index(after: comma)...])), !data.isEmpty {
                 completion(data)
@@ -103,13 +107,26 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
             config.snapshotWidth = NSNumber(value: Double(width))
             self.takeSnapshot(with: config) { image, error in
                 if let error { NSLog("Screensun: snapshot failed: \(error.localizedDescription)") }
-                completion(image.flatMap(Self.jpegData))
+                completion(image.flatMap { Self.jpegData($0, pixelWidth: width * s) })
             }
         }
     }
 
-    private static func jpegData(_ image: NSImage) -> Data? {
-        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+    /// The snapshot drawn into a bitmap with the display's own pixel width, so the fallback is as sharp
+    /// as the page's own capture (an NSImage's size is in points, which is half the pixels on Retina).
+    private static func jpegData(_ image: NSImage, pixelWidth: CGFloat) -> Data? {
+        guard image.size.width > 0, image.size.height > 0 else { return nil }
+        let w = max(1, Int(pixelWidth.rounded()))
+        let h = max(1, Int((pixelWidth * image.size.height / image.size.width).rounded()))
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSGraphicsContext.current?.imageInterpolation = .high
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        NSGraphicsContext.restoreGraphicsState()
         return rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92])
     }
 
