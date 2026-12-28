@@ -9,6 +9,9 @@ Dates are when the version was published. See also the [releases](https://github
 - Welcome window on first launch: what the app does, location (explained before macOS asks), lock screen,
   open at login and the screen saver, and where the menu bar icon is. It opens again from the menu (#7, #31).
 - App icon, menu bar icon and screen saver thumbnail: sunlight through an arched window on a warm wall (#8, #35).
+- Search any city from the menu (Place › Buscar ciudad…) with Apple Maps. The last five you chose stay in the
+  Place menu. Only what you type goes to Apple, never your location (#16).
+- Automated tests for the sun math and the scene and city lists, on Linux for every PR (#15, #40).
 
 ### Better
 - The desktop picture is only replaced for the lock screen after you turn that option on, and your own picture

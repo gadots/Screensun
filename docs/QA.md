@@ -49,6 +49,7 @@ A release only gets the zip attached when all three pass.
 | Hot Mac | Relaunch with `--args -debugThermalState serious`: the app reports drawing at 8 fps | Yes |
 | Simple scene without WebGL | Relaunch with `--args -debugNoWebGL YES -debugTime 720 -lockScreen YES`: the page reports the simple scene, the desktop and the saved lock screen picture are not a flat colour, and quitting restores the original picture (#29). The "Renderer" row shows what each runner draws for real (the Intel runner has no WebGL) | Yes |
 | Denied location | Relaunch with `--args -debugLocationAccess denied -debugTimeZone America/Argentina/Cordoba`: the light follows Buenos Aires and the app logs that location is denied; then a `location-access` file says `allowed` and `open` brings the app back: it uses the faked location (Córdoba) without a restart (#12) | Yes |
+| City search | Relaunch with `--args -debugShowCitySearch YES -debugCitySearchQuery Rosario`: the first Apple Maps result is picked, its time zone is an Argentine one, the light follows it ("from the chosen city") and it's saved in the recent cities. Runs after the place checks, because it leaves Rosario chosen. If the runner can't reach Apple Maps it's reported, not failed (#16) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
 The Intel runner has no WebGL, so there the app draws its simple scene (a still picture lit for the time of
@@ -74,6 +75,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Full-screen app on one display: that scene stops (Activity Monitor), the other keeps going; leaving full screen shows the current light at once, no old frame | | | | |
 | Simple scene: in a virtual machine or with WebGL off, the desktop shows the still scene and the menu says "Modo simple" | | | | |
 | Location denied: in System Settings turn off Location Services for Screensun; the Place menu says "falta el permiso de ubicación", names the city it uses, and its Settings item opens Location Services. Turning it back on shows your city without quitting | | | | |
+| Place › Buscar ciudad…: type a small city (for example Rafaela) and a city that exists in two countries (Córdoba); each shows its region; the chosen one is ticked under Place with its region, and the light matches its sunrise. Without internet the window says so. Esc and ⌘W close it | | | | |
 | Icon: Screensun shows its own icon in Finder, Applications, Login Items and the welcome window; the menu bar shows the window of light in light and dark mode; System Settings › Screen Saver shows its thumbnail | | | | |
 | Maximized window: the strip under the menu bar and Dock still changes, slowly; "Show Desktop" and clicking the wallpaper never leave a frozen scene | | | | |
 | Desktop icons and widgets stay on top of the scene | | | | |
