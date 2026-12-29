@@ -96,7 +96,12 @@ jobs:
 
       - name: Package
         run: |
-          ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
+          # The zip holds the app and the steps to open it the first time, in English and Spanish (#48).
+          mkdir -p package
+          ditto build/Build/Products/Release/Screensun.app package/Screensun.app
+          cp mac/install/*.txt package/
+          ditto -c -k package Screensun.zip
+          unzip -l Screensun.zip | grep -E 'Screensun.app/$|How to open Screensun.txt|Cómo abrir Screensun.txt'
 
       - uses: actions/upload-artifact@v6
         with:
@@ -137,6 +142,11 @@ jobs:
           echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
           echo "| Check | Result |" >> results.md
           echo "|---|---|" >> results.md
+          for f in "How to open Screensun.txt" "Cómo abrir Screensun.txt"; do
+            if [ -s "$f" ]; then echo "| Install steps in the zip: $f | ✅ |" >> results.md
+            else echo "| Install steps in the zip: $f | ❌ missing |" >> results.md
+                 echo "::error title=Install steps (${{ matrix.runner }})::$f is not in the zip"; exit 1; fi
+          done
 
       - name: Launch and stay running
         run: |
@@ -411,16 +421,23 @@ jobs:
           screencapture -x citysearch.png || true
           pkill -TERM -x Screensun || true; wait_quit || true
           chosen=$(grep -oE 'city chosen .*' "$status" | head -n 1)
+          # The recent cities are saved through cfprefsd, which may write the plist file a moment later,
+          # so ask it (defaults) instead of reading the file, and give it a few seconds.
+          recent() { for i in $(seq 1 10); do defaults read "${prefs%.plist}" recentPlaces >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
           if [ -z "$chosen" ] && grep -q "city search failed" "$status"; then
             # The runner may not reach Apple Maps; that's not this app's bug.
             row "City search" "⚠️ not tested: $(grep -oE 'city search failed.*' "$status" | head -n 1)"
-          elif echo "$chosen" | grep -q "Rosario.*(America/Argentina/" \
-               && grep -q "place Rosario.* from the chosen city" "$status" \
-               && plutil -extract recentPlaces raw "$prefs" >/dev/null 2>&1; then
-            row "City search" "✅ ${chosen#city chosen }, used for the light and kept in the recent cities"
           else
-            row "City search" "❌ $(tr '\n' ' ' < "$status")"
-            echo "::error title=City search (${{ matrix.runner }})::see the results table"; exit 1
+            why=""
+            echo "$chosen" | grep -q "Rosario.*(America/Argentina/" || why="no Argentine Rosario chosen"
+            [ -n "$why" ] || grep -q "place Rosario.* from the chosen city" "$status" || why="the light didn't follow the chosen city"
+            [ -n "$why" ] || recent || why="not kept in the recent cities"
+            if [ -z "$why" ]; then
+              row "City search" "✅ ${chosen#city chosen }, used for the light and kept in the recent cities"
+            else
+              row "City search" "❌ $why: $(tr '\n' ' ' < "$status")"
+              echo "::error title=City search (${{ matrix.runner }})::$why"; exit 1
+            fi
           fi
       - name: Languages
         run: |

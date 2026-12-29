@@ -53,6 +53,8 @@ place, pause the animation, turn on the lock screen picture, open Screensun at l
      **Open Anyway** and confirm with your password.
    - **macOS 13 and 14:** right-click (or Control-click) Screensun, choose **Open**, then **Open** again.
    - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Screensun.app`
+
+   The same steps come in the zip, in `How to open Screensun.txt` and `Cómo abrir Screensun.txt`.
 4. Look for the Screensun icon in the menu bar. On a MacBook with a notch, other icons may be hiding it.
 
 The app is signed ad hoc, not with a Developer ID, which is why macOS warns about it.
