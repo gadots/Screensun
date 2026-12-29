@@ -35,7 +35,7 @@ final class Updater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
         }
         let controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
         do {
-            try controller.updater.startUpdater()
+            try controller.updater.start()
         } catch {
             StatusLog.note("updates off: \(error.localizedDescription)")
             return
