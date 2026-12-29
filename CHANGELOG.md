@@ -10,9 +10,17 @@ Nothing yet.
 ## 1.1.0 (not published yet)
 
 ### New
+- Screensun speaks English and Spanish, following the Mac's language: menus, welcome, alerts, the screen saver
+  options, the location prompt, scene and city names, and the web page (#19).
 - Welcome window on first launch: what the app does, location (explained before macOS asks), lock screen,
   open at login and the screen saver, and where the menu bar icon is. It opens again from the menu (#7, #31).
 - App icon, menu bar icon and screen saver thumbnail: sunlight through an arched window on a warm wall (#8, #35).
+- Search any city from the menu (Place › Search City…, "Buscar ciudad…" in Spanish) with Apple Maps. The last
+  five you chose stay in the Place menu. Only what you type goes to Apple, never your location (#16).
+- Settings window (menu › Settings…, ⌘,): a live preview of every scene, a time slider and "Play the Day" to see
+  the light at any hour without touching the desktop, the general options, and the version in About (#14).
+- Automated tests for the sun math and the scene and city lists, on Linux for every PR (#15, #40).
+- The zip comes with the steps to open Screensun the first time, in English and Spanish (#48).
 
 ### Better
 - The desktop picture is only replaced for the lock screen after you turn that option on, and your own picture
@@ -21,6 +29,8 @@ Nothing yet.
   and at 8 fps when the Mac is hot (#11, #32).
 - When location access is denied, the Place menu says so, uses the city you chose before or the one for your
   time zone, and opens System Settings to allow it. Allowing it later works without restarting (#12, #34).
+- The lock screen picture is drawn at the display's own resolution (twice as sharp on Retina), not at the
+  lower size the live scene uses to stay smooth (#18).
 
 ### Fixed
 - Macs without WebGL (some virtual machines and remote sessions) show a still version of the scene instead of

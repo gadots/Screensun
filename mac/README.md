@@ -1,70 +1,81 @@
-# Screensun para Mac
+# Screensun for Mac
 
-App de barra de menú que pone la escena de luz como fondo de escritorio vivo, en todas las pantallas.
-Incluye un salvapantallas y mantiene la pantalla de bloqueo con una imagen de la misma escena.
+A menu bar app that puts the sunlight scene on your desktop as a live wallpaper, on every display. It includes a
+screen saver and can keep a still picture of the same scene on the lock screen.
 
-Requisitos: macOS 13 (Ventura) o posterior, Xcode 15 o posterior.
+Requirements: macOS 13 (Ventura) or later. To build it: Xcode 15 or later and XcodeGen.
 
-## Instalar la versión compilada
+## Get a built app
 
-La app se compila y se prueba en las Macs de GitHub Actions (`.github/workflows/mac.yml`) solo cuando se pide, porque esos minutos se pagan: con la etiqueta `qa` (una Mac) o `qa-all` (las tres) en un PR, con **Actions › mac › Run workflow**, y siempre al publicar una versión. Ver `docs/QA.md`.
+The app is built and tested on GitHub Actions Macs (`.github/workflows/mac.yml`), but only when asked: with the
+`qa` label (one Mac) or `qa-all` (all three) on a PR, with **Actions › mac › Run workflow**, and always when a
+release is published. See [`docs/QA.md`](../docs/QA.md).
 
-1. En GitHub: **Releases** (columna derecha del repo) › la última versión › bajá `Screensun.zip`.
-   Para un build de prueba de un PR: **Actions › mac › el run** › artefacto **Screensun** (viene un zip dentro de otro).
-2. Descomprimilo y mové `Screensun.app` a **Aplicaciones**.
-3. La app tiene firma ad-hoc, sin notarizar: la primera vez abrila con **clic derecho › Abrir** y confirmá.
-   Si macOS igual la bloquea: *Ajustes del Sistema › Privacidad y seguridad › Abrir igualmente*, o en la Terminal
-   `xattr -dr com.apple.quarantine /Applications/Screensun.app`.
-4. Aparece un sol en la barra de menú. Desde ahí se elige escena y lugar, y se instala el salvapantallas.
+1. On GitHub: **Releases** › the newest release with a zip › download `Screensun.zip`.
+   For a test build of a PR or branch: **Actions › mac › the run** › the **Screensun** artifact (you need to be
+   signed in to GitHub; it's a zip inside a zip).
+2. Unzip it and move `Screensun.app` to **Applications**.
+3. The app is signed ad hoc and not notarized, so macOS blocks it the first time. On macOS 15 and later, open it
+   once, close the warning, then go to **System Settings › Privacy & Security › Open Anyway**. On macOS 13 and
+   14, right-click › **Open** and confirm. Or, in Terminal:
+   `xattr -dr com.apple.quarantine /Applications/Screensun.app`
+4. The welcome window opens on first launch, and the Screensun icon (a small window of light) appears in the menu
+   bar. From there you choose the scene and the place and install the screen saver.
 
-Para publicar una versión nueva: **Releases › Draft a new release**, creá un tag `vX.Y.Z` sobre `main` y publicalo.
-El workflow compila esa versión (con ese número) y adjunta `Screensun.zip` al release en unos 10 minutos.
+To publish a new version: **Releases › Draft a new release**, create a `vX.Y.Z` tag on `main` and publish it. The
+workflow builds that version (with that number), tests it on the three Macs and attaches `Screensun.zip` to the
+release, in about 10 minutes plus the time waiting for GitHub's Macs. The release notes are grouped by label with
+`.github/release.yml`, and the release title becomes "Screensun X.Y.Z".
 
-El workflow también prueba la app en tres Macs de GitHub (Apple silicon con macOS 15 y 26, e Intel con macOS 15):
-que arranque y siga abierta, que haya una ventana de fondo en cada pantalla, que no toque tu fondo al abrirse, que la
-opción de pantalla de bloqueo ponga su imagen y devuelva la tuya al salir (también después de un cierre forzado),
-que la bienvenida aparezca solo la primera vez y sin pedir la ubicación antes, que cargue el salvapantallas y cuánta CPU y memoria usa. El resultado queda en el resumen del run y las capturas
-en los artefactos **qa-…**. Un release solo recibe el zip si pasó en las tres. Lo que necesita una Mac real está en
+The workflow tests the app on three GitHub Macs (Apple silicon with macOS 15 and 26, and Intel with macOS 15):
+that it launches and stays open, that there's a wallpaper window on each display, that it doesn't touch your
+desktop picture on launch, that the lock screen option sets its picture and puts yours back on quit (also after a
+forced quit), that the welcome window shows only the first time and doesn't ask for location before it, that the
+screen saver loads, and how much CPU and memory it uses. The results are in the run summary and the screenshots in
+the **qa-…** artifacts. A release only gets the zip if it passed on all three. What needs a real Mac is in
 [`docs/QA.md`](../docs/QA.md).
 
-## Compilar en tu Mac
+## Build on your Mac
 
 ```sh
-brew install xcodegen          # una sola vez
+brew install xcodegen          # once
 cd mac
-xcodegen generate              # crea Screensun.xcodeproj a partir de project.yml
+xcodegen generate              # creates Screensun.xcodeproj from project.yml
 open Screensun.xcodeproj
 ```
 
-En Xcode:
+In Xcode:
 
-1. Elegí tu equipo en **Signing & Capabilities** para los dos targets (`Screensun` y `ScreensunSaver`),
-   o poné tu Team ID en `DEVELOPMENT_TEAM` dentro de `project.yml` y volvé a generar el proyecto.
-2. Elegí el esquema **Screensun** y apretá ▶︎.
+1. Choose your team in **Signing & Capabilities** for both targets (`Screensun` and `ScreensunSaver`), or put your
+   Team ID in `DEVELOPMENT_TEAM` in `project.yml` and generate the project again.
+2. Choose the **Screensun** scheme and press ▶︎.
 
-El proyecto toma `../web/index.html` directamente: cualquier cambio en la escena web aparece en la app
-y en el salvapantallas en la próxima compilación.
+The project uses `../web/index.html` directly: any change to the web scene shows up in the app and the screen saver
+on the next build.
 
-## Cómo funciona
+## How it works
 
-| Pieza | Archivo | Qué hace |
+| Part | File | What it does |
 |---|---|---|
-| Fondo vivo | `Screensun/WallpaperController.swift` | Una ventana sin bordes por pantalla, debajo de los íconos del escritorio y en todos los Espacios. |
-| Escena | `Shared/SceneWebView.swift` | Carga `web/index.html?mode=wallpaper` (sin panel) y la controla con `window.screensun` (escena, lugar, pausa, fps). Sin WebGL la página dibuja una versión quieta de la escena y avisa a la app, que muestra "Modo simple" en el menú. |
-| Menú | `Screensun/MenuBarController.swift` | Escena, lugar (automático o ciudad), pausa, pantalla de bloqueo, abrir al iniciar sesión, instalar salvapantallas, bienvenida. |
-| Bienvenida | `Screensun/WelcomeWindow.swift` | Se abre la primera vez (y desde el menú): qué hace la app, ubicación (explica antes de que macOS la pida, o elegís una ciudad), pantalla de bloqueo, abrir al iniciar sesión y salvapantallas, y dónde está el ícono. Si se cierra antes del paso de ubicación, la luz sigue la zona horaria y no se pide permiso. |
-| Ubicación | `Screensun/LocationProvider.swift` | Ubicación aproximada (precisión reducida, redondeada a ~1 km) cada 6 horas. Sin permiso usa la ciudad elegida antes o la ciudad de la lista con la misma zona horaria, y el menú lo dice ("falta el permiso de ubicación") con un ítem que abre Ajustes del Sistema › Ubicación. Vuelve a mirar el permiso cuando cambia en Ajustes y al volver a la app, así que no hace falta reiniciarla. |
-| Batería | `Screensun/PowerMonitor.swift` | 30 fps enchufada, 15 con batería, 8 en modo de bajo consumo. 8 también con la Mac caliente (estado térmico serio o crítico). Deja de dibujar con las pantallas apagadas o la sesión bloqueada. |
-| Escritorio tapado | `Screensun/DesktopVisibility.swift` | Mira cada 2 s (y al cambiar de app o de Space) las ventanas de las otras apps. Si tapan toda una pantalla (app en pantalla completa), esa escena se pausa; si dejan ver solo la barra de menús y el Dock (ventana maximizada), dibuja a 4 fps. No pide permisos: solo lee posiciones de ventanas. |
-| Pantalla de bloqueo | `Screensun/LockScreenUpdater.swift` | macOS no permite una pantalla de bloqueo animada; cada 10 minutos (y antes de dormir) la página dibuja un cuadro (`screensun.capture()`) que se guarda como fondo del sistema, que es lo que se ve al bloquear. Viene apagada: al activarla desde el menú se pide confirmación, porque reemplaza tu fondo de escritorio (y avisa si tu fondo es dinámico o Aerial, que puede no volver igual). Tu fondo se guarda por pantalla y vuelve al desactivar la opción, al salir de la app (también con `kill`) y en el siguiente arranque si la app se cerró de golpe. macOS solo cambia el fondo del Space activo de cada pantalla; con varios Spaces, los demás quedan como estaban (a confirmar en una Mac real, ver `docs/QA.md`). |
-| Salvapantallas | `Saver/ScreensunSaverView.swift` | Bundle `.saver` incluido dentro de la app; se instala desde el menú. Tiene su propio panel de opciones (escena y lugar). |
-| Marca | `brand/make_icons.py` | Dibuja el ícono de la app (luz de una ventana con arco sobre una pared cálida), el ícono de la barra de menú (la misma ventana, plana, como imagen plantilla) y la miniatura del salvapantallas. Se corre con `python3 mac/brand/make_icons.py` y escribe `Screensun/Assets.xcassets` y `Saver/thumbnail*.png`. |
+| Live wallpaper | `Screensun/WallpaperController.swift` | One borderless window per display, below the desktop icons and on every Space. |
+| Scene | `Shared/SceneWebView.swift` | Loads `web/index.html?mode=wallpaper` (no controls) and drives it through `window.screensun` (scene, place, pause, fps). Without WebGL the page draws a still version of the scene and tells the app, which shows "Simple mode" in the menu. |
+| Menu | `Screensun/MenuBarController.swift` | Scene, place (automatic, one of the 12 listed cities, the recent searches or "Search City…"), pause, lock screen, open at login, install screen saver, welcome and Settings… (⌘,). |
+| Settings | `Screensun/SettingsWindow.swift` | A window with three tabs. Scenes: a large preview and a live thumbnail of each scene, with a slider to move the time and "Play the Day" (the whole day in 20 s). The previews are their own pages (`mode=preview`), so trying a scene or a time never touches the desktop, and closing the window leaves nothing to undo; "Use This Scene" puts it on the desktop. General: place (including searched cities), pause, lock screen (asks first, like the menu), open at login, screen saver and welcome. About: version and build. It also opens when you open Screensun again from the Finder or Spotlight. |
+| Welcome | `Screensun/WelcomeWindow.swift` | Opens on first launch (and from the menu): what the app does, location (explained before macOS asks, or you choose a city), lock screen, open at login and the screen saver, and where the icon is. If it's closed before the location step, the light follows the time zone and no permission is asked for. |
+| Location | `Screensun/LocationProvider.swift` | Approximate location (reduced accuracy, rounded to about 1 km) every 6 hours. Without permission it uses the city chosen before or the listed city in the same time zone, and the menu says so ("location permission needed"), with an item that opens System Settings › Location Services. It checks the permission again when it changes in System Settings and when you come back to the app, so no restart is needed. |
+| City search | `Screensun/CitySearch.swift` | Searches any city with Apple Maps (`MKLocalSearchCompleter`, addresses only and, from macOS 15, cities only) as you type. When you pick one, it takes its coordinates (rounded to about 1 km) and its time zone, and keeps it among the last 5, which show in the Place menu. Only what you type goes to Apple, never your location. |
+| Battery | `Screensun/PowerMonitor.swift` | 30 fps on power, 15 on battery, 8 in Low Power Mode. Also 8 when the Mac is hot (serious or critical thermal state). Stops drawing when the displays are off or the session is locked. |
+| Covered desktop | `Screensun/DesktopVisibility.swift` | Every 2 s (and when the app or Space changes) looks at other apps' windows. If they cover a whole display (a full-screen app), that scene pauses; if they leave only the menu bar and the Dock visible (a maximized window), it draws at 4 fps. Asks for no permission: it only reads window positions. |
+| Lock screen | `Screensun/LockScreenUpdater.swift` | macOS doesn't allow an animated lock screen. Every 10 minutes (and before sleep) the page draws a frame at the display's own resolution (`screensun.capture(scale)`, twice the size on Retina), which is saved as the system desktop picture, the one you see when you lock. Off by default: turning it on from the menu asks for confirmation, because it replaces your desktop picture (and warns when your picture is dynamic or Aerial, which may not come back the same). Your picture is saved per display and comes back when you turn the option off, when you quit (also with `kill`) and on the next launch if the app crashed. macOS only changes the picture of each display's active Space; with several Spaces, the others stay as they were (to be confirmed on a real Mac, see `docs/QA.md`). |
+| Screen saver | `Saver/ScreensunSaverView.swift` | A `.saver` bundle inside the app, installed from the menu. It has its own options panel (scene and place). |
+| Languages | `Shared/L10n.swift`, `Shared/es.lproj/Localizable.strings`, `Screensun/es.lproj/InfoPlist.strings` | English as the base language and Spanish (#19), following the Mac's language. In the code each text is `L10n.text("English text")`; the translation goes in `es.lproj/Localizable.strings` under the same key (`%@` for text, `%lld` for numbers). Scenes and cities are saved with their English name and shown with `displayName`. The web page gets `?lang=` and has its own table (`STRINGS` in `web/index.html`). `web/tests/mac-strings.test.mjs` flags a missing translation. |
+| Brand | `brand/make_icons.py` | Draws the app icon (light from an arched window on a warm wall), the menu bar icon (the same window, flat, as a template image) and the screen saver thumbnail. Run it with `python3 mac/brand/make_icons.py`; it writes `Screensun/Assets.xcassets` and `Saver/thumbnail*.png`. |
 
-## Antes de publicar
+## Before publishing outside GitHub
 
-- **Firma y notarización:** con una cuenta de Apple Developer, `Product › Archive` y después
-  `Distribute App › Developer ID` (venta directa) o `App Store Connect`.
-- **App Store:** la app ya usa sandbox. Revisá que el salvapantallas no se pueda distribuir dentro de la
-  versión de App Store (Apple no acepta `.saver`); en ese caso hay que sacarlo de esa variante.
-- **Consumo:** medir con *Monitor de Actividad › Energía*. Si hace falta bajarlo, el siguiente paso es
-  portar el shader de `web/index.html` a Metal (es un solo fragment shader).
+- **Signing and notarization:** with an Apple Developer account, `Product › Archive`, then
+  `Distribute App › Developer ID` (direct download) or `App Store Connect` (#4).
+- **App Store:** the app is already sandboxed. Apple doesn't accept a `.saver` inside an App Store app, so the
+  screen saver would have to come out of that version (#26).
+- **Energy use:** measure it with *Activity Monitor › Energy*. If it needs to go down, the next step is porting the
+  shader in `web/index.html` to Metal (it's a single fragment shader, #23).

@@ -173,19 +173,19 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
 }
 </style>
 
-<canvas id="wall" aria-label="Pared iluminada por el sol"></canvas>
+<canvas id="wall" aria-label="Wall lit by the sun" data-t-aria="wall"></canvas>
 <div class="brand"><span class="mark" aria-hidden="true"></span>Screensun</div>
 
-<section class="panel" id="panel" aria-label="Controles">
+<section class="panel" id="panel" aria-label="Controls" data-t-aria="controls">
   <div class="head">
     <div class="head-left">
-      <div class="scene-name" id="sceneName">Limonero</div>
+      <div class="scene-name" id="sceneName">Lemon Tree</div>
       <div class="place-row">
-        <label for="place">Lugar</label>
+        <label for="place" data-t="place">Place</label>
         <select id="place"></select>
       </div>
     </div>
-    <div class="clock"><span id="clock">--:--</span><small id="mode">En vivo</small></div>
+    <div class="clock"><span id="clock">--:--</span><small id="mode">Live</small></div>
   </div>
 
   <div class="custom" id="custom" hidden>
@@ -197,7 +197,7 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
 
   <div class="track">
     <div class="bubble" id="bubble">--:--</div>
-    <input type="range" id="time" min="0" max="1439" step="1" value="720" aria-label="Hora del día">
+    <input type="range" id="time" min="0" max="1439" step="1" value="720" aria-label="Time of day" data-t-aria="timeOfDay">
     <div class="ticks" id="ticks">
       <span class="edge-l">00:00</span>
       <span id="riseTick">↑ --:--</span>
@@ -207,15 +207,18 @@ body.ui-hidden .show:hover, .show:focus-visible { opacity: 1; }
   </div>
 
   <div class="actions">
-    <button class="btn" id="nowBtn" type="button">Ahora</button>
-    <button class="btn" id="playBtn" type="button" aria-pressed="false">Ver el día entero</button>
+    <button class="btn" id="nowBtn" type="button" data-t="now">Now</button>
+    <button class="btn" id="playBtn" type="button" aria-pressed="false" data-t="playDay">Watch the whole day</button>
+    <button class="btn" id="weatherBtn" type="button" aria-pressed="false" title="Clouds and rain right now, with data from Open-Meteo" data-t="weather" data-t-title="weatherTitle">Real weather</button>
     <span class="spacer"></span>
-    <button class="btn" id="hideBtn" type="button" title="Tecla H">Ocultar</button>
+    <button class="btn" id="hideBtn" type="button" title="H key" data-t="hide" data-t-title="hideTitle">Hide</button>
   </div>
 
-  <div class="scenes" id="scenes" role="group" aria-label="Escenas"></div>
+  <div class="note" id="weatherNote" hidden aria-live="polite"></div>
+
+  <div class="scenes" id="scenes" role="group" aria-label="Scenes" data-t-aria="scenes"></div>
 </section>
-<button class="show" id="showBtn" type="button">Mostrar controles</button>
+<button class="show" id="showBtn" type="button" data-t="show">Show controls</button>
 
 <script>
 (() => {
@@ -225,6 +228,78 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // The Mac app loads this page with ?mode=wallpaper|saver|preview and drives it through window.screensun.
 const params = new URLSearchParams(location.search);
 const EMBED = params.get("mode");
+
+// ---- i18n:start (web/tests/i18n.test.mjs runs this block on its own) ----
+// The page's text in English and Spanish (#19). The Mac app passes its own language as ?lang=;
+// in a browser the page follows the browser's languages. {name} marks a value filled in at run time.
+const STRINGS = {
+  en: {
+    wall: "Wall lit by the sun", controls: "Controls", place: "Place", timeOfDay: "Time of day",
+    now: "Now", playDay: "Watch the whole day", weather: "Real weather",
+    weatherTitle: "Clouds and rain right now, with data from Open-Meteo", hide: "Hide", hideTitle: "H key",
+    scenes: "Scenes", show: "Show controls",
+    modeLive: "Live", modePlay: "Day sped up", modeSim: "Simulated",
+    myLocation: "My location", coordinates: "Coordinates", coordinatesMenu: "Coordinates…",
+    timeIn: "Time in {city}",
+    geoDenied: "The browser didn’t share your location. Choose a city or type your coordinates.",
+    noWebgl: "Simple view: this browser has no WebGL.",
+    weatherNow: "Real weather: {label}, {cover} % clouds. ",
+    weatherFailed: "Couldn’t read the weather (offline?), so the light stays as under a clear sky. ",
+    weatherLooking: "Looking up the weather… ", weatherCredit: "Data from Open-Meteo",
+    weatherLiveOnly: "It only shows with the live time. ",
+    weatherPrivacy: ". For this, your approximate location (to about 10 km) is sent every 30 minutes.",
+    "sky.clear": "clear", "sky.partly": "partly cloudy", "sky.cloudy": "cloudy", "sky.overcast": "overcast",
+    "sky.rain": "rain", "sky.snow": "snow", "sky.fog": "fog",
+    "scene.limonero": "Lemon Tree", "scene.arco": "Arch", "scene.persiana": "Blinds", "scene.follaje": "Leaves",
+    "scene.agua": "Water", "scene.lluvia": "Rain", "scene.prisma": "Prism",
+    "city.bue": "Buenos Aires", "city.mvd": "Montevideo", "city.scl": "Santiago", "city.lim": "Lima",
+    "city.bog": "Bogotá", "city.mex": "Mexico City", "city.mad": "Madrid", "city.bcn": "Barcelona",
+    "city.lon": "London", "city.nyc": "New York", "city.tyo": "Tokyo", "city.syd": "Sydney",
+  },
+  es: {
+    wall: "Pared iluminada por el sol", controls: "Controles", place: "Lugar", timeOfDay: "Hora del día",
+    now: "Ahora", playDay: "Ver el día entero", weather: "Clima real",
+    weatherTitle: "Nubes y lluvia de ahora, con datos de Open-Meteo", hide: "Ocultar", hideTitle: "Tecla H",
+    scenes: "Escenas", show: "Mostrar controles",
+    modeLive: "En vivo", modePlay: "Día acelerado", modeSim: "Simulado",
+    myLocation: "Mi ubicación", coordinates: "Coordenadas", coordinatesMenu: "Coordenadas…",
+    timeIn: "Hora de {city}",
+    geoDenied: "El navegador no compartió tu ubicación. Elegí una ciudad o escribí tus coordenadas.",
+    noWebgl: "Vista simple: este navegador no tiene WebGL.",
+    weatherNow: "Clima real: {label}, {cover} % de nubes. ",
+    weatherFailed: "No pude leer el clima (¿sin conexión?), así que la luz sigue como con el cielo despejado. ",
+    weatherLooking: "Buscando el clima… ", weatherCredit: "Datos de Open-Meteo",
+    weatherLiveOnly: "Se ve solo con la hora en vivo. ",
+    weatherPrivacy: ". Para eso se envía tu ubicación aproximada (a unos 10 km) cada 30 minutos.",
+    "sky.clear": "despejado", "sky.partly": "algo nublado", "sky.cloudy": "nublado", "sky.overcast": "cubierto",
+    "sky.rain": "lluvia", "sky.snow": "nieve", "sky.fog": "niebla",
+    "scene.limonero": "Limonero", "scene.arco": "Arco", "scene.persiana": "Persiana", "scene.follaje": "Follaje",
+    "scene.agua": "Agua", "scene.lluvia": "Lluvia", "scene.prisma": "Prisma",
+    "city.bue": "Buenos Aires", "city.mvd": "Montevideo", "city.scl": "Santiago", "city.lim": "Lima",
+    "city.bog": "Bogotá", "city.mex": "Ciudad de México", "city.mad": "Madrid", "city.bcn": "Barcelona",
+    "city.lon": "Londres", "city.nyc": "Nueva York", "city.tyo": "Tokio", "city.syd": "Sídney",
+  },
+};
+// The first of the given languages the page has, by its first two letters, or else English.
+function pickLang(...langs) {
+  for (const l of langs.flat()) {
+    const code = String(l || "").toLowerCase().slice(0, 2);
+    if (Object.prototype.hasOwnProperty.call(STRINGS, code)) return code;
+  }
+  return "en";
+}
+// The text for a key in a language, with {name} filled in from vars; English if the language lacks it.
+function translate(lang, key, vars = {}) {
+  const text = STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? String(vars[k]) : ""));
+}
+// ---- i18n:end ----
+const LANG = pickLang(params.get("lang"), navigator.languages || [], navigator.language);
+const t = (key, vars) => translate(LANG, key, vars);
+document.documentElement.lang = LANG;
+for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+for (const el of document.querySelectorAll("[data-t-title]")) el.title = t(el.dataset.tTitle);
+for (const el of document.querySelectorAll("[data-t-aria]")) el.setAttribute("aria-label", t(el.dataset.tAria));
 if (EMBED) document.documentElement.classList.add("embed");
 const store = EMBED ? { get() { return null; }, set() {} } : {
   get(k) { try { return localStorage.getItem("screensun:" + k); } catch { return null; } },
@@ -236,6 +311,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
+// ---- sun-math:start (web/tests/sun.test.mjs runs this block on its own; keep it free of the page) ----
 /* ---------- Sun position (algorithm from SunCalc, BSD-2, V. Agafonkin) ---------- */
 const dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, obl = rad * 23.4397;
 const toDays = d => d / dayMs - 0.5 + J1970 - J2000;
@@ -272,6 +348,80 @@ function msFromLocal(y, m, d, minutes, tz) {
   t = guess - offsetMin(t, tz) * 60000;
   return t;
 }
+
+/* ---------- Sunrise and sunset ---------- */
+// Altitude every 10 min of the local day, and sunrise/sunset in local minutes (null when the sun
+// doesn't cross the horizon that day: polar night or midnight sun). -0.833° allows for refraction.
+const SUN_H0 = -0.833;
+function sunDay(y, m, d, lat, lon, tz) {
+  const at = mins => msFromLocal(y, m, d, mins, tz);
+  const alts = [];
+  for (let mm = 0; mm <= 1440; mm += 10) alts.push(sunPosition(at(mm), lat, lon).alt);
+  const cross = (i, rising) => {
+    let lo = i * 10, hi = (i + 1) * 10;
+    for (let k = 0; k < 14; k++) {
+      const mid = (lo + hi) / 2, a = sunPosition(at(mid), lat, lon).alt;
+      if ((a > SUN_H0) === rising) hi = mid; else lo = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  let rise = null, set = null;
+  for (let i = 0; i < alts.length - 1; i++) {
+    if (alts[i] <= SUN_H0 && alts[i + 1] > SUN_H0 && rise === null) rise = cross(i, true);
+    if (alts[i] > SUN_H0 && alts[i + 1] <= SUN_H0 && set === null) set = cross(i, false);
+  }
+  return { alts, rise, set };
+}
+// ---- sun-math:end ----
+
+// ---- capture-size:start (web/tests/capture.test.mjs runs this block on its own) ----
+// Pixel size of a lock screen still (#18): the display's own pixels (points × its scale, 2 on Retina),
+// not the 1.5× the live scene is capped at, and never past what the GPU or canvas can hold.
+function captureSize(w, h, scale, maxDim) {
+  const s = isFinite(+scale) && +scale >= 1 ? Math.min(+scale, 4) : 1;
+  const W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s));
+  const k = Math.min(1, maxDim / Math.max(W, H));
+  return { w: Math.max(1, Math.floor(W * k)), h: Math.max(1, Math.floor(H * k)) };
+}
+// ---- capture-size:end ----
+
+// ---- weather:start (web/tests/weather.test.mjs runs this block on its own, with smooth() and clamp()) ----
+/* ---------- Real weather (#21, prototype): Open-Meteo, no API key, optional, never in the Mac app yet ---------- */
+const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
+const WEATHER_EVERY_MS = 30 * 60e3;   // ask again after 30 minutes
+const WEATHER_STALE_MS = 3 * 3600e3;  // after 3 hours without news, go back to a clear sky
+// One decimal (about 10 km) is all the light needs, and it's all that leaves the device.
+function weatherUrl(lat, lon) {
+  const r = v => (Math.round(v * 10) / 10).toFixed(1);
+  return `${WEATHER_API}?latitude=${r(lat)}&longitude=${r(lon)}&current=cloud_cover,precipitation,weather_code&timezone=GMT`;
+}
+// The answer's `current` block, checked: null if anything is missing or out of range.
+function parseWeather(json, nowMs) {
+  const c = json && json.current;
+  if (!c) return null;
+  const cover = Number(c.cloud_cover), precip = Number(c.precipitation ?? 0), code = Number(c.weather_code ?? -1);
+  if (!isFinite(cover) || cover < 0 || cover > 100 || !isFinite(precip) || precip < 0) return null;
+  return { cover, precip, code: isFinite(code) ? code : -1, at: nowMs };
+}
+// WMO weather codes (open-meteo.com/en/docs): 45-48 fog, 51-67 drizzle and rain, 71-77 snow, 80-99 showers and storms.
+function weatherShade(w) {
+  if (!w) return { overcast: 0, label: "" };
+  const wet = w.precip >= 0.1 || (w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 99);
+  const snow = w.code >= 71 && w.code <= 77;
+  const fog = w.code === 45 || w.code === 48;
+  // A few clouds barely change a sunbeam; from about 90 % the sky is grey and the patch on the wall goes soft.
+  const overcast = wet || snow || fog ? 1 : smooth(25, 90, clamp(w.cover, 0, 100));
+  // A key for the page's text (sky.<label>, #19), not the words themselves.
+  const label = wet ? "rain" : snow ? "snow" : fog ? "fog"
+    : w.cover < 20 ? "clear" : w.cover < 60 ? "partly" : w.cover < 90 ? "cloudy" : "overcast";
+  return { overcast, label };
+}
+// How much of the weather to show right now: only the live light, and only while the data is fresh.
+function weatherTarget(w, nowMs, live) {
+  if (!w || !live || nowMs - w.at > WEATHER_STALE_MS) return 0;
+  return weatherShade(w).overcast;
+}
+// ---- weather:end ----
 const pad = n => String(n).padStart(2, "0");
 const hhmm = mins => { mins = ((Math.round(mins) % 1440) + 1440) % 1440; return pad(Math.floor(mins / 60)) + ":" + pad(mins % 60); };
 
@@ -283,13 +433,13 @@ const PLACES = [
   ["scl", "Santiago", -33.45, -70.67, "America/Santiago"],
   ["lim", "Lima", -12.05, -77.04, "America/Lima"],
   ["bog", "Bogotá", 4.71, -74.07, "America/Bogota"],
-  ["mex", "Ciudad de México", 19.43, -99.13, "America/Mexico_City"],
+  ["mex", "Mexico City", 19.43, -99.13, "America/Mexico_City"],
   ["mad", "Madrid", 40.42, -3.70, "Europe/Madrid"],
   ["bcn", "Barcelona", 41.39, 2.17, "Europe/Madrid"],
-  ["lon", "Londres", 51.51, -0.13, "Europe/London"],
-  ["nyc", "Nueva York", 40.71, -74.01, "America/New_York"],
-  ["tyo", "Tokio", 35.68, 139.69, "Asia/Tokyo"],
-  ["syd", "Sídney", -33.87, 151.21, "Australia/Sydney"],
+  ["lon", "London", 51.51, -0.13, "Europe/London"],
+  ["nyc", "New York", 40.71, -74.01, "America/New_York"],
+  ["tyo", "Tokyo", 35.68, 139.69, "Asia/Tokyo"],
+  ["syd", "Sydney", -33.87, 151.21, "Australia/Sydney"],
 ].map(([id, name, lat, lon, tz]) => ({ id, name, lat, lon, tz }));
 
 /* ---------- Scenes ---------- */
@@ -338,7 +488,7 @@ function drawBranches(ctx, W, H, seed, specs) {
 // mode: 0 window masks, 1 dappled leaves, 2 water reflections, 3 rain on glass
 const SCENES = [
   {
-    id: "limonero", name: "Limonero", mode: 0, sway: 1,
+    id: "limonero", name: "Lemon Tree", mode: 0, sway: 1,
     aperture(ctx, W, H, clear) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.5 - W * 0.018, H * 0.1, W * 0.036, H * 0.8);
@@ -349,7 +499,7 @@ const SCENES = [
     },
   },
   {
-    id: "arco", name: "Arco", mode: 0, sway: 0.7,
+    id: "arco", name: "Arch", mode: 0, sway: 0.7,
     aperture(ctx, W, H, clear, prism, glass, glassHi) {
       const x0 = W * 0.1, x1 = W * 0.9, yb = H * 0.9, rr = (x1 - x0) / 2, yc = H * 0.1 + rr;
       ctx.fillStyle = clear; ctx.beginPath();
@@ -398,7 +548,7 @@ const SCENES = [
     },
   },
   {
-    id: "persiana", name: "Persiana", mode: 0, sway: 0.12,
+    id: "persiana", name: "Blinds", mode: 0, sway: 0.12,
     aperture(ctx, W, H, clear) { frameRect(ctx, W, H, clear); },
     foliage(ctx, W, H) {
       ctx.fillStyle = "#000";
@@ -415,7 +565,7 @@ const SCENES = [
     },
   },
   {
-    id: "follaje", name: "Follaje", mode: 1, sway: 1, cool: true,
+    id: "follaje", name: "Leaves", mode: 1, sway: 1, cool: true,
     aperture() {}, foliage() {},
     thumb(ctx, W, H) {
       const r = rng(5);
@@ -430,7 +580,7 @@ const SCENES = [
     },
   },
   {
-    id: "agua", name: "Agua", mode: 2, sway: 1,
+    id: "agua", name: "Water", mode: 2, sway: 1,
     aperture() {}, foliage() {},
     thumb(ctx, W, H) {
       const r = rng(9);
@@ -446,7 +596,7 @@ const SCENES = [
     },
   },
   {
-    id: "lluvia", name: "Lluvia", mode: 3, sway: 0, overcast: true,
+    id: "lluvia", name: "Rain", mode: 3, sway: 0, overcast: true,
     aperture(ctx, W, H, clear) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.5 - W * 0.016, H * 0.1, W * 0.032, H * 0.8);
@@ -465,7 +615,7 @@ const SCENES = [
     },
   },
   {
-    id: "prisma", name: "Prisma", mode: 0, sway: 0.3, prism: true,
+    id: "prisma", name: "Prism", mode: 0, sway: 0.3, prism: true,
     aperture(ctx, W, H, clear, prism) {
       frameRect(ctx, W, H, clear);
       bar(ctx, W * 0.1, H * 0.62, W * 0.8, H * 0.024);
@@ -514,7 +664,7 @@ function useFlat(reason) {
   canvas.after(flat); canvas.style.display = "none";
   if (!EMBED) {
     const note = document.createElement("div"); note.className = "flat-note";
-    note.textContent = "Vista simple: este navegador no tiene WebGL.";
+    note.textContent = t("noWebgl");
     document.body.appendChild(note);
   }
   tellApp("flat", reason);
@@ -772,7 +922,8 @@ const NIGHT_COL_COOL = [0.55, 0.7, 1.0];
 const S_NIGHT = rayDir(-30, 14);
 const tone = x => 1 - Math.exp(-x * 1.55);
 
-function lightFor(pos, lat, scene) {
+// clouds: 0 for a clear sky, 1 for a fully grey one (the "Rain" scene, or real weather, #21).
+function lightFor(pos, lat, scene, clouds = 0) {
   const windowAz = lat < 0 ? 0 : 180; // the window faces the equator
   const rel = ((pos.bearing - windowAz + 540) % 360) - 180;
   const facing = smooth(165, 125, Math.abs(rel));
@@ -794,14 +945,15 @@ function lightFor(pos, lat, scene) {
   sc = sc.map((v, i) => v + nightCol[i] * nightStrength * (scene.cool ? 0.9 : 1));
   let amb = ramp(scene.cool ? AMB_COOL : AMB, pos.alt);
   const albedo = scene.cool ? ALBEDO_COOL : ALBEDO;
-  if (scene.overcast) { // grey sky: weaker, desaturated sun and a flatter room
+  const grey = scene.overcast ? 1 : clamp(clouds, 0, 1);
+  if (grey > 0) { // grey sky: weaker, desaturated sun and a flatter room
     const lum = sc[0] * 0.3 + sc[1] * 0.55 + sc[2] * 0.15;
-    sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65) * 0.62);
+    sc = sc.map((v, i) => lerp(v, lum * [0.95, 0.96, 1.0][i], 0.65 * grey) * lerp(1, 0.62, grey));
     const al = amb[0] * 0.3 + amb[1] * 0.55 + amb[2] * 0.15;
-    amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45));
+    amb = amb.map((v, i) => lerp(v, al * [1.02, 0.98, 0.98][i], 0.45 * grey));
   }
   const inc = lerp(0.6, 1.0, -S[2]);
-  const blurK = (0.004 + 0.009 * low + 0.012 * night) * (scene.overcast ? 1.7 : 1);
+  const blurK = (0.004 + 0.009 * low + 0.012 * night) * lerp(1, 1.7, grey);
   const tG = -C[2] / S[2];
   const center = [C[0] + S[0] * tG, C[1] + S[1] * tG];
   const wallDisp = amb.map((v, i) => tone(albedo[i] * v));
@@ -840,23 +992,7 @@ function computeDay(nowMs) {
   const p = partsIn(nowMs, tz);
   const key = [p.y, p.m, p.d, lat, lon, tz].join("|");
   if (day && day.key === key) return day;
-  const at = mins => msFromLocal(p.y, p.m, p.d, mins, tz);
-  const alts = [];
-  for (let mm = 0; mm <= 1440; mm += 10) alts.push(sunPosition(at(mm), lat, lon).alt);
-  const H0 = -0.833;
-  const cross = (i, rising) => {
-    let lo = i * 10, hi = (i + 1) * 10;
-    for (let k = 0; k < 14; k++) {
-      const mid = (lo + hi) / 2, a = sunPosition(at(mid), lat, lon).alt;
-      if ((a > H0) === rising) hi = mid; else lo = mid;
-    }
-    return (lo + hi) / 2;
-  };
-  let rise = null, set = null;
-  for (let i = 0; i < alts.length - 1; i++) {
-    if (alts[i] <= H0 && alts[i + 1] > H0 && rise === null) rise = cross(i, true);
-    if (alts[i] > H0 && alts[i + 1] <= H0 && set === null) set = cross(i, false);
-  }
+  const { alts, rise, set } = sunDay(p.y, p.m, p.d, lat, lon, tz);
   const stops = [];
   for (let i = 0; i < alts.length; i += 3) {
     const a = alts[i];
@@ -869,33 +1005,33 @@ function computeDay(nowMs) {
 
 /* ---------- UI: places ---------- */
 const sel = $("place");
-for (const p of PLACES) sel.add(new Option(p.name, p.id));
-sel.add(new Option("Mi ubicación", "geo"));
-sel.add(new Option("Coordenadas…", "custom"));
+for (const p of PLACES) sel.add(new Option(t("city." + p.id), p.id));
+sel.add(new Option(t("myLocation"), "geo"));
+sel.add(new Option(t("coordinatesMenu"), "custom"));
 function syncPlaceUI() {
   const p = state.place;
   sel.value = PLACES.some(x => x.id === p.id) ? p.id : (p.id === "geo" ? "geo" : "custom");
   $("custom").hidden = sel.value !== "custom";
   $("lat").value = p.lat.toFixed(2); $("lon").value = p.lon.toFixed(2);
-  $("tzNote").textContent = "Hora de " + p.tz.replace(/_/g, " ").split("/").pop();
+  $("tzNote").textContent = t("timeIn", { city: p.tz.replace(/_/g, " ").split("/").pop() });
   day = null; thumbKey = "";
 }
-function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); }
+function setPlace(p) { state.place = p; store.set("place", JSON.stringify(p)); syncPlaceUI(); weatherPlaceChanged(); }
 sel.addEventListener("change", () => {
   $("geoNote").hidden = true;
   const v = sel.value;
   if (v === "custom") {
-    setPlace({ id: "custom", name: "Coordenadas", lat: state.place.lat, lon: state.place.lon, tz: viewerTz });
+    setPlace({ id: "custom", name: t("coordinates"), lat: state.place.lat, lon: state.place.lon, tz: viewerTz });
   } else if (v === "geo") {
     const fail = () => {
       $("geoNote").hidden = false;
-      $("geoNote").textContent = "El navegador no compartió tu ubicación. Elegí una ciudad o escribí tus coordenadas.";
+      $("geoNote").textContent = t("geoDenied");
       syncPlaceUI();
     };
     if (!navigator.geolocation) return fail();
     try {
       navigator.geolocation.getCurrentPosition(
-        pos => setPlace({ id: "geo", name: "Mi ubicación", lat: pos.coords.latitude, lon: pos.coords.longitude, tz: viewerTz }),
+        pos => setPlace({ id: "geo", name: t("myLocation"), lat: pos.coords.latitude, lon: pos.coords.longitude, tz: viewerTz }),
         fail, { timeout: 8000, maximumAge: 36e5 });
     } catch { fail(); }
   } else {
@@ -905,7 +1041,7 @@ sel.addEventListener("change", () => {
 for (const id of ["lat", "lon"]) $(id).addEventListener("change", () => {
   const lat = clamp(parseFloat($("lat").value) || 0, -89.9, 89.9);
   const lon = clamp(parseFloat($("lon").value) || 0, -180, 180);
-  setPlace({ id: "custom", name: "Coordenadas", lat, lon, tz: viewerTz });
+  setPlace({ id: "custom", name: t("coordinates"), lat, lon, tz: viewerTz });
 });
 
 /* ---------- UI: scenes and thumbnails ---------- */
@@ -940,7 +1076,7 @@ SCENES.forEach((s, i) => {
   const b = document.createElement("button");
   b.className = "scene"; b.type = "button"; b.setAttribute("aria-pressed", "false");
   const cv = document.createElement("canvas"); cv.width = THUMB_W; cv.height = THUMB_H;
-  const lbl = document.createElement("span"); lbl.textContent = s.name;
+  const lbl = document.createElement("span"); lbl.textContent = t("scene." + s.id);
   b.append(cv, lbl);
   b.addEventListener("click", () => selectScene(i));
   scenesEl.appendChild(b);
@@ -968,10 +1104,12 @@ function drawThumbs(pos) {
 // The simple scene: the thumbnail's picture at screen size, lit for the time of day. It only
 // changes when the minute does, so it costs next to nothing.
 let flatMask = null, flatMaskKey = "", flatLayer = null;
+let flatSize = null; // set only while capture() draws a full-size still
 function drawFlat(L, minute) {
   const scale = Math.min(1, 1280 / Math.max(1, innerWidth));
-  const W = Math.max(1, Math.round(innerWidth * scale)), H = Math.max(1, Math.round(innerHeight * scale));
-  const key = [minute, state.sceneIdx, W, H, state.place.lat, state.place.lon].join("|");
+  const W = flatSize ? flatSize.w : Math.max(1, Math.round(innerWidth * scale));
+  const H = flatSize ? flatSize.h : Math.max(1, Math.round(innerHeight * scale));
+  const key = [minute, state.sceneIdx, W, H, state.place.lat, state.place.lon, weather.k.toFixed(2)].join("|");
   if (key === flatKey) return;
   flatKey = key;
   if (flat.width !== W || flat.height !== H) { flat.width = W; flat.height = H; }
@@ -995,7 +1133,7 @@ function drawFlat(L, minute) {
 }
 function selectScene(i) {
   state.sceneIdx = i; store.set("scene", SCENES[i].id);
-  $("sceneName").textContent = SCENES[i].name;
+  $("sceneName").textContent = t("scene." + SCENES[i].id);
   [...scenesEl.children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
   if (gl) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texAp);
@@ -1012,10 +1150,73 @@ function currentMinutes(nowMs) {
   const p = partsIn(nowMs, state.place.tz);
   return p.h * 60 + p.min + p.s / 60;
 }
+/* ---------- Real weather toggle (#21, prototype; the Mac app never turns it on) ---------- */
+const weather = { on: !EMBED && store.get("weather") === "1", data: null, key: "", asked: 0, failed: false, k: 0, lastStep: 0 };
+const weatherBtn = $("weatherBtn"), weatherNote = $("weatherNote");
+const weatherKey = () => state.place.lat.toFixed(1) + "|" + state.place.lon.toFixed(1);
+const weatherNow = () => (weather.key === weatherKey() ? weather.data : null);
+async function fetchWeather() {
+  const key = weatherKey();
+  weather.asked = Date.now();
+  try {
+    const r = await fetch(weatherUrl(state.place.lat, state.place.lon), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = parseWeather(await r.json(), Date.now());
+    if (!d) throw new Error("unexpected answer");
+    if (key !== weatherKey()) return; // the place changed while asking
+    weather.data = d; weather.key = key; weather.failed = false;
+  } catch (e) {
+    weather.failed = true;
+  }
+  showWeather();
+}
+function checkWeather() {
+  if (!weather.on) return;
+  const w = weatherNow(), now = Date.now();
+  const due = !w || now - w.at > WEATHER_EVERY_MS;
+  // After a failure, wait 5 minutes before asking again.
+  if (due && now - weather.asked > (weather.failed ? 5 * 60e3 : 20e3)) fetchWeather();
+}
+function showWeather() {
+  weatherBtn.setAttribute("aria-pressed", String(weather.on));
+  weatherNote.hidden = !weather.on;
+  if (!weather.on) return;
+  const w = weatherNow();
+  let text;
+  if (w && Date.now() - w.at <= WEATHER_STALE_MS) text = t("weatherNow", { label: t("sky." + weatherShade(w).label), cover: Math.round(w.cover) });
+  else if (weather.failed) text = t("weatherFailed");
+  else text = t("weatherLooking");
+  if (state.mode !== "live") text += t("weatherLiveOnly");
+  weatherNote.textContent = text;
+  const credit = document.createElement("a");
+  credit.href = "https://open-meteo.com/"; credit.target = "_blank"; credit.rel = "noopener";
+  credit.textContent = t("weatherCredit");
+  weatherNote.append(credit, t("weatherPrivacy"));
+}
+function weatherPlaceChanged() { if (weather.on) { checkWeather(); showWeather(); } }
+weatherBtn.addEventListener("click", () => {
+  weather.on = !weather.on;
+  store.set("weather", weather.on ? "1" : "");
+  if (weather.on) { weather.asked = 0; weather.failed = false; checkWeather(); }
+  showWeather();
+});
+setInterval(() => { if (weather.on) { checkWeather(); showWeather(); } }, 60e3);
+// The light eases into a new sky over a few seconds instead of jumping.
+function weatherStep(now, live) {
+  const target = weather.on ? weatherTarget(weatherNow(), Date.now(), live) : 0;
+  const dt = weather.lastStep ? Math.min(1000, now - weather.lastStep) : 1000;
+  weather.lastStep = now;
+  weather.k += (target - weather.k) * Math.min(1, dt / 3000);
+  if (Math.abs(target - weather.k) < 0.002) weather.k = target;
+}
+showWeather();
+checkWeather();
+
 function setMode(m) {
   state.mode = m;
   $("playBtn").setAttribute("aria-pressed", String(m === "play"));
-  $("mode").textContent = m === "live" ? "En vivo" : m === "play" ? "Día acelerado" : "Simulado";
+  $("mode").textContent = t(m === "live" ? "modeLive" : m === "play" ? "modePlay" : "modeSim");
+  if (weather.on) showWeather();
 }
 range.addEventListener("input", () => { state.manualMin = +range.value; setMode("manual"); });
 $("nowBtn").addEventListener("click", () => setMode("live"));
@@ -1066,11 +1267,16 @@ function render(now) {
   const ms = msFromLocal(d.y, d.m, d.d, mins, state.place.tz);
   const pos = sunPosition(ms, state.place.lat, state.place.lon);
   const sc = SCENES[state.sceneIdx];
-  const L = lightFor(pos, state.place.lat, sc);
+  weatherStep(now, state.mode === "live");
+  const L = lightFor(pos, state.place.lat, sc, weather.k);
 
   const shown = Math.floor(mins);
   if (shown !== lastUiMin) {
     lastUiMin = shown;
+    // The settings window's time slider follows the preview (#14).
+    if (EMBED === "preview") {
+      try { window.webkit.messageHandlers.screensun.postMessage({ time: mins, rise: d.rise, set: d.set, mode: state.mode }); } catch (e) { /* not in the app */ }
+    }
     $("clock").textContent = hhmm(shown);
     $("bubble").textContent = hhmm(shown);
     if (document.activeElement !== range || state.mode !== "manual") range.value = String(shown);
@@ -1129,13 +1335,40 @@ window.screensun = {
   setPaused(p) { if (paused && !p) { camX = camY = null; lastUiMin = -1; } paused = !!p; },
   setFps(f) { targetFps = Math.min(60, Math.max(1, +f || 30)); },
   setTime(mins) { if (mins === null || mins === undefined) setMode("live"); else { state.manualMin = +mins; setMode("manual"); } },
+  // The whole day in 20 seconds, from the time shown now (the settings window's "Ver el día", #14).
+  playDay(on) {
+    if (!on) { if (state.mode === "play") setMode("manual"); return; }
+    state.playFrom = state.mode === "manual" ? state.manualMin : currentMinutes(Date.now());
+    state.playStart = performance.now();
+    setMode("play");
+  },
   scenes() { return SCENES.map(s => ({ id: s.id, name: s.name })); },
   // Draws one frame right now (even while paused) and returns it as a JPEG data URL, for the lock screen.
-  capture() {
+  // scale is the display's backing scale (2 on Retina): the still is drawn at the display's own pixels,
+  // then the canvas goes back to its live size and is drawn again in the same task, so the live
+  // scene never shows a blank or resized frame (#18).
+  capture(scale) {
+    const now = performance.now();
     flatKey = "";
-    render(performance.now());
-    if (gl) return canvas.toDataURL("image/jpeg", 0.92);
-    return flat ? flat.toDataURL("image/jpeg", 0.92) : null;
+    if (gl) {
+      const dims = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+      const max = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), dims[0], dims[1]);
+      const size = captureSize(innerWidth, innerHeight, scale, max);
+      const live = { w: canvas.width, h: canvas.height };
+      const bigger = size.w > live.w || size.h > live.h;
+      if (bigger) { canvas.width = size.w; canvas.height = size.h; gl.viewport(0, 0, size.w, size.h); }
+      render(now);
+      const url = canvas.toDataURL("image/jpeg", 0.92);
+      if (bigger) { canvas.width = live.w; canvas.height = live.h; gl.viewport(0, 0, live.w, live.h); render(now); }
+      return url;
+    }
+    if (!flat) return null;
+    flatSize = captureSize(innerWidth, innerHeight, scale, 8192);
+    render(now);
+    const url = flat.toDataURL("image/jpeg", 0.92);
+    flatSize = null; flatKey = "";
+    render(now);
+    return url;
   },
   renderer() { return gl ? "webgl" : "flat"; },
 };

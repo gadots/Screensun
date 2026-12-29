@@ -1,0 +1,2 @@
+/* English is the development language (#19): the keys in the Swift code are the English text,
+   so nothing needs translating here. Spanish is in es.lproj/Localizable.strings. */

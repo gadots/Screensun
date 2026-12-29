@@ -27,6 +27,7 @@ final class Settings {
         static let lockScreen = "lockScreen"
         static let originalWallpapers = "originalWallpapers"
         static let hasSeenWelcome = "hasSeenWelcome"
+        static let recentPlaces = "recentPlaces"
     }
 
     var sceneID: String {
@@ -41,7 +42,7 @@ final class Settings {
     }
 
     var manualPlace: Place? {
-        get { decode(Place.self, Key.manualPlace) }
+        get { decode(Place.self, Key.manualPlace).map(Catalog.listed) }
         set { encode(newValue, Key.manualPlace); changed() }
     }
 
@@ -66,6 +67,19 @@ final class Settings {
     var originalWallpapers: [String: String] {
         get { defaults.dictionary(forKey: Key.originalWallpapers) as? [String: String] ?? [:] }
         set { defaults.set(newValue, forKey: Key.originalWallpapers) }
+    }
+
+    /// Cities found by search and chosen, newest first (#16).
+    var recentPlaces: [Place] {
+        get { decode([Place].self, Key.recentPlaces) ?? [] }
+        set { encode(Array(newValue.prefix(Settings.maxRecentPlaces)), Key.recentPlaces); changed() }
+    }
+    static let maxRecentPlaces = 5
+
+    /// Put a city at the top of the recent ones. The listed cities are always in the menu, so they're left out.
+    func remember(_ place: Place) {
+        guard !Catalog.places.contains(place) else { return }
+        recentPlaces = [place] + recentPlaces.filter { !$0.isSameCity(as: place) }
     }
 
     /// The welcome window was shown and closed once (#7).

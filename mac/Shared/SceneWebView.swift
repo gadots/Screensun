@@ -19,6 +19,18 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     private(set) var renderer: Renderer = .webgl
     var onRendererChange: ((Renderer, String) -> Void)?
 
+    /// What a preview shows, sent by the page each time the shown minute changes (#14).
+    struct TimeReport {
+        /// Minutes after local midnight.
+        var minutes: Double
+        var sunrise: Double?
+        var sunset: Double?
+        /// The page is playing the whole day.
+        var isPlaying: Bool
+    }
+    /// Only `.preview` pages report their time.
+    var onTimeChange: ((TimeReport) -> Void)?
+
     private var isLoaded = false
     private var pendingScripts: [String] = []
 
@@ -46,6 +58,7 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
             URLQueryItem(name: "mode", value: mode.rawValue),
             URLQueryItem(name: "scene", value: sceneID),
             URLQueryItem(name: "fps", value: String(fps)),
+            URLQueryItem(name: "lang", value: L10n.language),   // the page's own text follows the app (#19)
         ]
         // `-debugNoWebGL YES` makes the page draw its simple scene, for the automated tests.
         if UserDefaults.standard.bool(forKey: "debugNoWebGL") {
@@ -56,7 +69,7 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
                 URLQueryItem(name: "lat", value: String(place.latitude)),
                 URLQueryItem(name: "lon", value: String(place.longitude)),
                 URLQueryItem(name: "tz", value: place.timeZone),
-                URLQueryItem(name: "name", value: place.name),
+                URLQueryItem(name: "name", value: place.displayName),
             ]
         }
         components.queryItems = query
@@ -79,19 +92,25 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     // MARK: Bridge
 
     func setScene(_ id: String) { call("setScene", id) }
-    func setPlace(_ place: Place) { call("setPlace", place.latitude, place.longitude, place.timeZone, place.name) }
+    func setPlace(_ place: Place) { call("setPlace", place.latitude, place.longitude, place.timeZone, place.displayName) }
     func setPaused(_ paused: Bool) { call("setPaused", paused) }
     func setFPS(_ fps: Int) { call("setFps", fps) }
     /// Minutes after local midnight, or nil to follow the clock.
     func setTime(_ minutes: Double?) {
         if let minutes { call("setTime", minutes) } else { call("setTime", NSNull()) }
     }
+    /// Play the whole day in 20 seconds from the time shown, or stop where it is.
+    func playDay(_ on: Bool) { call("playDay", on) }
 
     /// One frame of the scene as JPEG data, drawn by the page itself (a WebGL canvas can come out
     /// empty in a WKWebView snapshot). Falls back to a WebKit snapshot if the page cannot answer.
-    func captureJPEG(width: CGFloat, completion: @escaping (Data?) -> Void) {
+    /// - Parameters:
+    ///   - width: the display's width in points.
+    ///   - scale: the display's backing scale (2 on Retina), so the still has the display's own pixels (#18).
+    func captureJPEG(width: CGFloat, scale: CGFloat, completion: @escaping (Data?) -> Void) {
         guard isLoaded else { completion(nil); return }
-        evaluateJavaScript("window.screensun ? window.screensun.capture() : null") { [weak self] result, _ in
+        let s = scale.isFinite && scale >= 1 ? scale : 1
+        evaluateJavaScript("window.screensun ? window.screensun.capture(\(s)) : null") { [weak self] result, _ in
             if let url = result as? String, let comma = url.firstIndex(of: ","),
                let data = Data(base64Encoded: String(url[url.index(after: comma)...])), !data.isEmpty {
                 completion(data)
@@ -102,13 +121,26 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
             config.snapshotWidth = NSNumber(value: Double(width))
             self.takeSnapshot(with: config) { image, error in
                 if let error { NSLog("Screensun: snapshot failed: \(error.localizedDescription)") }
-                completion(image.flatMap(Self.jpegData))
+                completion(image.flatMap { Self.jpegData($0, pixelWidth: width * s) })
             }
         }
     }
 
-    private static func jpegData(_ image: NSImage) -> Data? {
-        guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return nil }
+    /// The snapshot drawn into a bitmap with the display's own pixel width, so the fallback is as sharp
+    /// as the page's own capture (an NSImage's size is in points, which is half the pixels on Retina).
+    private static func jpegData(_ image: NSImage, pixelWidth: CGFloat) -> Data? {
+        guard image.size.width > 0, image.size.height > 0 else { return nil }
+        let w = max(1, Int(pixelWidth.rounded()))
+        let h = max(1, Int((pixelWidth * image.size.height / image.size.width).rounded()))
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSGraphicsContext.current?.imageInterpolation = .high
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        NSGraphicsContext.restoreGraphicsState()
         return rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92])
     }
 
@@ -126,8 +158,15 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     // MARK: Messages from the page
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
-              let name = body["renderer"] as? String, let renderer = Renderer(rawValue: name) else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        if let minutes = (body["time"] as? NSNumber)?.doubleValue {
+            onTimeChange?(TimeReport(minutes: minutes,
+                                     sunrise: (body["rise"] as? NSNumber)?.doubleValue,
+                                     sunset: (body["set"] as? NSNumber)?.doubleValue,
+                                     isPlaying: body["mode"] as? String == "play"))
+            return
+        }
+        guard let name = body["renderer"] as? String, let renderer = Renderer(rawValue: name) else { return }
         self.renderer = renderer
         onRendererChange?(renderer, body["reason"] as? String ?? "")
     }

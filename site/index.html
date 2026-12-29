@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1c15">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<script src="https://gadots.github.io/shared/sidequest.js" defer></script>
+<title>Screensun: sunlight from your window, on your desktop</title>
+<meta name="description" content="A live wallpaper for Mac: sunlight through a window, following the real sun where you are.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Screensun: sunlight from your window, on your desktop">
+<meta property="og:description" content="A live wallpaper for Mac: sunlight through a window, following the real sun where you are.">
+<meta property="og:image" content="https://gadots.github.io/Screensun/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Mobile first: one column under 720px. Text is 16px or more and every tap target 48px or more,
+   so it reads and taps well on a 360px phone. */
+:root{--paper:#f6ece0;--ink:#2a1c15;--dim:#5d4537;--line:#e3cdb6;--card:#fff8f0;--rust:#b4461a;--sun:#ffb347;--plum:#3a2230;
+ --pad:max(20px,env(safe-area-inset-left));--padr:max(20px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,sans-serif;overflow-x:clip}
+a{color:var(--rust)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.015em;margin:0 0 .4em}
+h2{font-size:clamp(26px,6.5vw,40px)}
+p{margin:0 0 .8em}
+section{padding:48px var(--padr) 48px var(--pad)}
+.in{max-width:1080px;margin:0 auto}
+.lang{display:flex;gap:2px;font-size:16px;font-weight:600}
+.lang button{font:inherit;color:inherit;background:none;border:0;min-height:48px;min-width:48px;padding:0 8px;border-radius:999px;cursor:pointer;opacity:.7}
+.lang button[aria-pressed=true]{opacity:1;background:rgba(255,247,238,.16)}
+.btn{font:inherit;font-weight:700;font-size:17px;border-radius:999px;padding:0 24px;min-height:52px;border:0;cursor:pointer;text-decoration:none;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.main{background:var(--sun);color:#2a1508}
+.btn.ghost{background:rgba(255,247,238,.12);color:#fff7ee;border:1px solid rgba(255,247,238,.4)}
+.btn.dark{background:var(--ink);color:#fff7ee}
+.btn.line{background:none;color:var(--ink);border:1px solid #d6bfa8}
+.btn:focus-visible,.lang button:focus-visible,.tabs button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+footer{padding:24px var(--padr) max(24px,env(safe-area-inset-bottom)) var(--pad);border-top:1px solid var(--line);font-size:16px;color:#6e5547}
+footer .in{display:flex;gap:4px 20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer a{display:inline-flex;align-items:center;min-height:48px}
+[hidden]{display:none!important}
+
+/* Hero: the main message, centered, over a desktop that plays a whole day of light. */
+.hero{position:relative;background:radial-gradient(120% 80% at 50% 0%,#5b3a2c 0%,#2a1c15 62%);color:#fff7ee;
+ padding:0 var(--padr) 40px var(--pad);text-align:center;overflow:hidden}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1080px;margin:0 auto;
+ padding-top:max(10px,env(safe-area-inset-top));font-weight:800;font-size:18px}
+.msg{max-width:760px;margin:0 auto;padding-top:clamp(28px,7vw,64px)}
+.hero h1{font-size:clamp(36px,9.5vw,68px);margin-bottom:.3em}
+.hero h1 em{font-style:normal;color:var(--sun)}
+.hero .lead{font-size:clamp(17px,4.4vw,21px);color:#f3e3d3;max-width:40ch;margin:0 auto 22px}
+.cta{display:grid;gap:10px;justify-content:center}
+.cta .btn{width:100%}
+@media(min-width:560px){.cta{display:flex;flex-wrap:wrap}.cta .btn{width:auto}}
+.btn .gh{flex:none;margin-right:10px}
+.note{font-size:16px;color:#f3e3d3;min-height:1.5em;margin:12px auto 0;max-width:46ch}
+.meta{font-size:16px;color:#d9c2ad;margin:4px 0 0}
+
+/* The desktop mock-up. Its menu bar is decoration (hidden from screen readers), sized with the mock-up itself. */
+.desk{position:relative;width:min(100%,900px);aspect-ratio:16/10;margin:clamp(28px,6vw,48px) auto 0;border-radius:clamp(10px,2vw,16px);
+ overflow:hidden;background:#6b4a3a;border:clamp(5px,1.2vw,10px) solid #120b08;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
+.desk iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.bar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;gap:.9em;
+ padding:0 .9em;height:1.9em;font-size:clamp(.55rem,1.6vw,.8rem);background:rgba(25,16,12,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff7ee}
+.bar .logo{margin-right:auto;font-weight:700}
+.bar img{height:1.25em;width:auto;filter:brightness(0) invert(1)}
+.bar .clock{font-variant-numeric:tabular-nums;font-weight:600}
+.caption{display:flex;justify-content:center;gap:.5em;flex-wrap:wrap;margin:14px auto 0;font-size:16px;color:#d9c2ad}
+.caption b{color:#fff7ee;font-variant-numeric:tabular-nums}
+
+/* Below the hero: three short reasons, then where to go next. */
+.feats{display:grid;gap:22px;margin-top:6px}
+.feats h3{font-size:20px;margin-bottom:.25em}.feats p{font-size:16px;color:var(--dim);margin:0}
+@media(min-width:720px){.feats{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}}
+.next{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+.next p{color:var(--dim);max-width:52ch;margin:0 auto 18px}
+.next .links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+details{border-top:1px solid var(--line);padding:4px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;font-size:17px;min-height:52px;display:flex;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;padding-left:12px;font-size:22px;color:var(--rust)}
+details[open] summary::after{content:"–"}
+details p{color:var(--dim);max-width:62ch}
+/* SideQuest Labs strip and footer, drawn by the hub's sidequest.js. These lines keep their space and show the plain links before it loads. */
+sidequest-strip,sidequest-footer{display:block;background:#101113}
+sidequest-strip{min-height:49px}
+sidequest-strip>a,sidequest-footer>a{display:block;max-width:1080px;margin:0 auto;padding:12px var(--padr) 12px var(--pad);color:#f1efe9;font-size:16px;line-height:25px}
+</style>
+</head>
+<body>
+<sidequest-strip><a href="https://gadots.github.io/">A SideQuest Labs project</a></sidequest-strip>
+<header class="hero" id="top">
+ <div class="nav"><span>Screensun</span><div class="lang" role="group" data-t-label="language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div></div>
+ <div class="msg">
+  <h1><span data-t="title1"></span> <em data-t="title2"></em></h1>
+  <p class="lead" data-t="lead"></p>
+  <div class="cta">
+   <a class="btn main" id="mainCta" href="https://github.com/gadots/Screensun"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span id="mainLabel"></span></a>
+   <a class="btn ghost" id="tryCta" href="scene/"><span id="tryLabel"></span></a>
+  </div>
+  <p class="meta" data-t="meta"></p>
+ </div>
+ <div class="desk" id="desk" aria-hidden="true">
+  <iframe id="scene" title="" tabindex="-1"></iframe>
+  <div class="bar"><span class="logo" data-t="deskApp"></span><img src="menubar.png" alt=""><span class="clock" id="deskClock"></span></div>
+ </div>
+ <p class="caption" id="caption"><span data-t="captionDay"></span><span>·</span><b id="capScene"></b><b id="capTime"></b></p>
+</header>
+
+<main>
+<section><div class="in">
+ <div class="feats">
+  <div><h3 data-t="f1t"></h3><p data-t="f1"></p></div>
+  <div><h3 data-t="f2t"></h3><p data-t="f2"></p></div>
+  <div><h3 data-t="f3t"></h3><p data-t="f3"></p></div>
+ </div>
+</div></section>
+
+<section class="next"><div class="in">
+ <h2 data-t="nextTitle"></h2>
+ <p data-t="nextText"></p>
+ <div class="links"><a class="btn dark" href="install/" id="installLink" data-t="installLink"></a><a class="btn line" id="tryCta2" href="scene/" data-t="try"></a></div>
+</div></section>
+
+<section><div class="in">
+ <h2 data-t="faqTitle"></h2>
+ <details><summary data-t="q1"></summary><p data-t="a1"></p></details>
+ <details id="privacy"><summary data-t="q2"></summary><p data-t="a2"></p></details>
+ <details><summary data-t="q3"></summary><p data-t="a3"></p></details>
+</div></section>
+</main>
+
+<footer><div class="in"><span data-t="footer"></span><span><a href="install/" id="installFoot" data-t="installShort"></a> · <a href="https://github.com/gadots/Screensun/issues/new" data-t="feedback"></a> · <a href="https://github.com/gadots/Screensun/releases" data-t="news"></a> · <a href="#privacy" id="privacyLink" data-t="privacy"></a> · <a href="https://github.com/gadots/Screensun" data-t="code"></a></span></div></footer>
+<sidequest-footer project="Screensun"><a href="https://gadots.github.io/">More projects at SideQuest Labs</a></sidequest-footer>
+
+<script>
+{
+// Downloads stay closed until the owner opens them (#47). Set this to true to show "Download for Mac";
+// it then points at the newest release's zip, and the install guide shows how to open it.
+const DOWNLOADS_OPEN = false;
+const DOWNLOAD_URL = "https://github.com/gadots/Screensun/releases/latest/download/Screensun.zip";
+
+const STRINGS = {
+ en: {
+  pageTitle: "Screensun: sunlight from your window, on your desktop",
+  language: "Language",
+  title1: "Sunlight from your window,", title2: "on your desktop",
+  lead: "A live wallpaper for Mac that follows the real sun where you are, from the red of dawn to the warm light of the afternoon.",
+  download: "Download for Mac", github: "See it on GitHub", try: "Try it in your browser",
+  meta: "Free · macOS 13 or later · Apple silicon and Intel",
+  deskApp: "Screensun", captionDay: "A whole day in 12 seconds",
+  scenes: { persiana: "Blinds", arco: "Arch", limonero: "Lemon Tree", follaje: "Leaves" },
+  f1t: "The real sun, minute by minute", f1: "It works out where the sun is for your place, so the light on your desktop changes with the day outside.",
+  f2t: "Seven scenes", f2: "Lemon Tree, Arch, Blinds, Leaves, Water, Rain and Prism. Also as a screen saver, and as a still picture on your lock screen if you want.",
+  f3t: "Easy on your battery", f3: "It stops behind full-screen apps and slows down behind maximized windows. No account, and your location stays on your Mac.",
+  nextTitle: "Ready when you are",
+  nextText: "Installing takes two minutes.",
+  installLink: "See how to install it", installShort: "Install",
+  faqTitle: "Questions",
+  q1: "Does it use a lot of battery?", a1: "It runs at 30 frames per second on power, 15 on battery and 8 in Low Power Mode. It pauses behind full-screen apps and drops to 4 behind a maximized window.",
+  q2: "Do I have to share my location?", a2: "No. You can pick or search for a city instead. If you share it, it stays on your Mac, rounded to about 1 km, and is only used to work out the sun.",
+  q3: "Is there an iPhone or Windows version?", a3: "Not for now, it's Mac only. You can watch the scene in any browser with Try it in your browser.",
+  footer: "Screensun for Mac", feedback: "Feedback", news: "What's new", privacy: "Privacy", code: "Source code",
+ },
+ es: {
+  pageTitle: "Screensun: la luz de tu ventana, en tu escritorio",
+  language: "Idioma",
+  title1: "La luz de tu ventana,", title2: "en tu escritorio",
+  lead: "Un fondo de pantalla vivo para Mac que sigue al sol real de tu ciudad, del rojo del amanecer a la luz cálida de la tarde.",
+  download: "Bajar para Mac", github: "Ver en GitHub", try: "Probarla en el navegador",
+  meta: "Gratis · macOS 13 o posterior · Apple silicon e Intel",
+  deskApp: "Screensun", captionDay: "Un día entero en 12 segundos",
+  scenes: { persiana: "Persiana", arco: "Arco", limonero: "Limonero", follaje: "Follaje" },
+  f1t: "El sol real, minuto a minuto", f1: "Calcula dónde está el sol en tu ciudad, así la luz de tu escritorio acompaña el día de afuera.",
+  f2t: "Siete escenas", f2: "Limonero, Arco, Persiana, Follaje, Agua, Lluvia y Prisma. También como salvapantallas y, si querés, como imagen fija en la pantalla de bloqueo.",
+  f3t: "Cuida la batería", f3: "Se detiene con apps en pantalla completa y va más lento detrás de ventanas maximizadas. Sin cuenta, y tu ubicación no sale de tu Mac.",
+  nextTitle: "Lista para cuando quieras",
+  nextText: "Instalarla lleva dos minutos.",
+  installLink: "Ver cómo instalarla", installShort: "Instalar",
+  faqTitle: "Preguntas",
+  q1: "¿Gasta mucha batería?", a1: "Va a 30 cuadros por segundo enchufada, 15 con batería y 8 en modo de bajo consumo. Se pausa con apps en pantalla completa y baja a 4 detrás de una ventana maximizada.",
+  q2: "¿Tengo que dar mi ubicación?", a2: "No. Podés elegir o buscar una ciudad. Si la compartís, no sale de tu Mac: se redondea a 1 km más o menos y solo sirve para calcular el sol.",
+  q3: "¿Hay versión para iPhone o Windows?", a3: "Por ahora no, es solo para Mac. Podés ver la escena en cualquier navegador con Probarla en el navegador.",
+  footer: "Screensun para Mac", feedback: "Comentarios", news: "Novedades", privacy: "Privacidad", code: "Código fuente",
+ },
+};
+
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// ?lang= first, then the visitor's own choice, then the browser's languages; English when nothing matches.
+function pickLang() {
+ const q = new URLSearchParams(location.search).get("lang");
+ const list = [q, store.get("lang"), ...(navigator.languages || [navigator.language])];
+ for (const l of list) { const k = String(l || "").slice(0, 2).toLowerCase(); if (STRINGS[k]) return k; }
+ return "en";
+}
+let lang = pickLang();
+const t = k => STRINGS[lang][k];
+function renderText() {
+ document.documentElement.lang = lang;
+ document.title = t("pageTitle");
+ for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+ for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", t(el.dataset.tLabel));
+ for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+}
+for (const b of document.querySelectorAll(".lang button")) b.addEventListener("click", () => { lang = b.dataset.lang; store.set("lang", lang); render(); });
+
+// The main button goes to the code on GitHub. Once downloads open, on a Mac it downloads the app instead,
+// and GitHub takes the second button's place.
+const REPO_URL = "https://github.com/gadots/Screensun";
+const isMac = /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const frame = $("scene");
+
+// The hero's animation: a whole day of light in 12 seconds, 6:30 to 19:30, then the next window.
+// It drives the app's own scene through its bridge, the same one the Mac app uses (#47).
+const SHOW = ["persiana", "arco", "limonero", "follaje"];
+const FROM = 390, TO = 1170, DAY_MS = 12000;
+let shown = 0, dayStart = null, minute = FROM, visible = true;
+const pad = n => String(n).padStart(2, "0");
+const hhmm = m => pad(Math.floor(m / 60) % 24) + ":" + pad(Math.floor(m % 60));
+function drawCaption() {
+ $("capScene").textContent = t("scenes")[SHOW[shown]];
+ $("capTime").textContent = hhmm(minute);
+ $("deskClock").textContent = hhmm(minute);
+}
+
+function render() {
+ renderText();
+ const downloads = isMac && DOWNLOADS_OPEN;
+ $("mainCta").href = downloads ? DOWNLOAD_URL : REPO_URL;
+ $("mainLabel").textContent = downloads ? t("download") : t("github");
+ $("mainCta").querySelector(".gh").style.display = downloads ? "none" : "";
+ $("tryCta").href = downloads ? REPO_URL : "scene/?lang=" + lang;
+ $("tryLabel").textContent = downloads ? t("github") : t("try");
+ $("tryCta2").href = "scene/?lang=" + lang;
+ for (const id of ["installLink", "installFoot"]) $(id).href = "install/?lang=" + lang;
+ frame.title = t("captionDay");
+ // A fixed place with long summer days, so the demo always shows dawn, noon and dusk.
+ if (!frame.getAttribute("src"))
+  frame.setAttribute("src", "scene/?mode=preview&scene=" + SHOW[shown] + "&fps=30&lat=-34.6&lon=-58.38&tz=America/Argentina/Buenos_Aires&lang=" + lang);
+ drawCaption();
+}
+
+$("privacyLink").addEventListener("click", () => { $("privacy").open = true; });
+
+const bridge = () => { try { return frame.contentWindow.screensun || null; } catch (e) { return null; } };
+function tick(now) {
+ const s = bridge();
+ if (s && visible) {
+  if (dayStart === null) { dayStart = now; s.setScene(SHOW[shown]); }
+  let k = (now - dayStart) / DAY_MS;
+  if (k >= 1) { shown = (shown + 1) % SHOW.length; dayStart = now; k = 0; s.setScene(SHOW[shown]); }
+  // Ease in and out, so dawn and dusk linger a little.
+  const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
+  minute = FROM + (TO - FROM) * (0.15 * k + 0.85 * e);
+  s.setTime(minute);
+  drawCaption();
+ }
+ requestAnimationFrame(tick);
+}
+frame.addEventListener("load", () => {
+ const s = bridge();
+ if (!s) return;
+ // With reduced motion the scene shows the real time at that place and the day doesn't play.
+ if (reduceMotion) { s.setTime(null); $("caption").hidden = true; $("deskClock").textContent = ""; return; }
+ requestAnimationFrame(tick);
+});
+// The scene stops drawing once the hero scrolls out of view, to spare the phone's battery.
+if ("IntersectionObserver" in window) {
+ new IntersectionObserver(es => {
+  for (const e of es) { visible = e.isIntersecting; const s = bridge(); if (s) s.setPaused(!visible); if (visible) dayStart = null; }
+ }, { threshold: 0.05 }).observe($("desk"));
+}
+render();
+}
+</script>
+</body>
+</html>

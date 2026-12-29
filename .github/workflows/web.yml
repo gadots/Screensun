@@ -1,0 +1,27 @@
+name: web
+
+# Unit tests for the sun math, the scene and city lists (#15) and the English and Spanish text (#19). They run on Linux, so every PR
+# gets them without using macOS minutes; the Mac tests stay on demand (see mac.yml and docs/QA.md).
+on:
+  pull_request:
+    paths: ["web/**", "site/**", "mac/install/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", "site/**", "mac/install/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Page script parses
+        run: node -e 'const h=require("fs").readFileSync("web/index.html","utf8"); new Function(h.match(/<script>([\s\S]*)<\/script>/)[1]);'
+      - name: Public page script parses
+        run: node -e 'const h=require("fs").readFileSync("site/index.html","utf8"); new Function(h.match(/<script>([\s\S]*)<\/script>/)[1]);'
+      - name: Unit tests
+        run: node --test web/tests/*.test.mjs

@@ -78,7 +78,7 @@ jobs:
         run: |
           app=build/Build/Products/Release/Screensun.app
           for f in Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/Resources/web/index.html Contents/Resources/Screensun.saver/Contents/MacOS/Screensun; do
-            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; exit 1; }
+            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; ls -la "$app/$(dirname "$f")" || true; exit 1; }
           done
           # #8: the app's own icon (Finder, Login Items, System Settings) and the screen saver's thumbnail.
           for f in Contents/Resources/AppIcon.icns Contents/Resources/Assets.car Contents/Resources/Screensun.saver/Contents/Resources/thumbnail.png Contents/Resources/Screensun.saver/Contents/Resources/thumbnail@2x.png; do
@@ -96,7 +96,12 @@ jobs:
 
       - name: Package
         run: |
-          ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
+          # The zip holds the app and the steps to open it the first time, in English and Spanish (#48).
+          mkdir -p package
+          ditto build/Build/Products/Release/Screensun.app package/Screensun.app
+          cp mac/install/*.txt package/
+          ditto -c -k package Screensun.zip
+          unzip -l Screensun.zip | grep -E 'Screensun.app/$|How to open Screensun.txt|Cómo abrir Screensun.txt'
 
       - uses: actions/upload-artifact@v6
         with:
@@ -137,6 +142,11 @@ jobs:
           echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
           echo "| Check | Result |" >> results.md
           echo "|---|---|" >> results.md
+          for f in "How to open Screensun.txt" "Cómo abrir Screensun.txt"; do
+            if [ -s "$f" ]; then echo "| Install steps in the zip: $f | ✅ |" >> results.md
+            else echo "| Install steps in the zip: $f | ❌ missing |" >> results.md
+                 echo "::error title=Install steps (${{ matrix.runner }})::$f is not in the zip"; exit 1; fi
+          done
 
       - name: Launch and stay running
         run: |
@@ -237,6 +247,11 @@ jobs:
           if [ -n "$pic" ]; then
             cp "$pic" lockscreen.jpg
             row "Lock screen picture" "$(swift mac/ci/probe.swift lockscreen.jpg | tr "|" "/")"
+            # #18: the still has the display's own pixels, not the 1.5x the live scene is capped at.
+            want=$(swift mac/ci/screenpixels.swift)
+            got=$(swift mac/ci/probe.swift lockscreen.jpg | cut -d' ' -f1)
+            if [ "$got" = "$want" ]; then row "Lock screen picture at the display's resolution" "✅ $got"
+            else row "Lock screen picture at the display's resolution" "❌ $got, display is $want"; fail=1; fi
           fi
 
           # Quitting gives the user's picture back.
@@ -267,6 +282,31 @@ jobs:
           pkill -TERM -x Screensun || true
           if [ "$n" -eq 0 ]; then echo "| No welcome after it was seen | ✅ |" >> results.md
           else echo "| No welcome after it was seen | ❌ shown again |" >> results.md; exit 1; fi
+
+      - name: Settings window
+        run: |
+          # #14: the settings window opens with its own previews and leaves the desktop scene as it was.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          : > "$status" 2>/dev/null || true
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugShowSettings YES
+          sleep 15
+          n=$(swift mac/ci/settings.swift)
+          screencapture -x settings.png || true
+          if [ "$n" -ge 1 ] && has "settings shown"; then row "Settings window opens" "✅"
+          else row "Settings window opens" "❌ windows: $n, log: $(tr '\n' ' ' < "$status")"; fail=1; fi
+          preview=$(grep -oE 'settings preview drawing (with WebGL|the simple scene \([^)]*\))' "$status" | head -n 1)
+          if [ -n "$preview" ]; then row "Settings preview" "✅ ${preview#settings preview }"
+          else row "Settings preview" "❌ the preview never drew"; fail=1; fi
+          # Eight more scenes must not take WebGL away from the desktop (WebKit limits WebGL contexts).
+          if grep -q "drawing with WebGL" "$status" && grep -qE "^[0-9.]+ display .* drawing the simple scene" "$status"; then
+            row "Desktop keeps WebGL with settings open" "❌ the desktop fell back to the simple scene"; fail=1
+          else row "Desktop keeps WebGL with settings open" "✅"; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          [ $fail -eq 0 ] || { echo "::error title=Settings window (${{ matrix.runner }})::see the results table"; exit 1; }
 
       - name: Stops drawing when the desktop is covered
         run: |
@@ -391,6 +431,67 @@ jobs:
           rm -f "$dir/location-access"
           if [ $fail -ne 0 ]; then echo "::error title=Denied location (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: City search
+        run: |
+          # #16: search a city with Apple Maps, follow its sun and remember it.
+          # It runs after the place checks above, because it leaves Rosario as the chosen city.
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          prefs="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Preferences/app.screensun.Screensun.plist"
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          : > "$status" 2>/dev/null || true
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugShowCitySearch YES -debugCitySearchQuery Rosario
+          for i in $(seq 1 60); do grep -qE "city chosen|city search failed" "$status" 2>/dev/null && break; sleep 0.5; done
+          sleep 3
+          screencapture -x citysearch.png || true
+          pkill -TERM -x Screensun || true; wait_quit || true
+          chosen=$(grep -oE 'city chosen .*' "$status" | head -n 1)
+          # The recent cities are saved through cfprefsd, which may write the plist file a moment later,
+          # so ask it (defaults) instead of reading the file, and give it a few seconds.
+          recent() { for i in $(seq 1 10); do defaults read "${prefs%.plist}" recentPlaces >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
+          if [ -z "$chosen" ] && grep -q "city search failed" "$status"; then
+            # The runner may not reach Apple Maps; that's not this app's bug.
+            row "City search" "⚠️ not tested: $(grep -oE 'city search failed.*' "$status" | head -n 1)"
+          else
+            why=""
+            echo "$chosen" | grep -q "Rosario.*(America/Argentina/" || why="no Argentine Rosario chosen"
+            [ -n "$why" ] || grep -q "place Rosario.* from the chosen city" "$status" || why="the light didn't follow the chosen city"
+            [ -n "$why" ] || recent || why="not kept in the recent cities"
+            if [ -z "$why" ]; then
+              row "City search" "✅ ${chosen#city chosen }, used for the light and kept in the recent cities"
+            else
+              row "City search" "❌ $why: $(tr '\n' ' ' < "$status")"
+              echo "::error title=City search (${{ matrix.runner }})::$why"; exit 1
+            fi
+          fi
+      - name: Languages
+        run: |
+          # #19: the app follows the Mac's language, English or Spanish, and both bundles carry the Spanish text.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+
+          for f in Screensun.app/Contents/Resources/es.lproj/Localizable.strings \
+                   Screensun.app/Contents/Resources/es.lproj/InfoPlist.strings \
+                   Screensun.app/Contents/Resources/Screensun.saver/Contents/Resources/es.lproj/Localizable.strings; do
+            if [ -f "$f" ]; then row "Spanish text in the bundle: ${f#Screensun.app/Contents/}" "✅"
+            else row "Spanish text in the bundle: ${f#Screensun.app/Contents/}" "❌ missing"; fail=1; fi
+          done
+
+          for lang in en es; do
+            if [ $lang = es ]; then want="language es: Salir de Screensun"; else want="language en: Quit Screensun"; fi
+            mkdir -p "$dir"; : > "$status"
+            open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -AppleLanguages "($lang)"
+            if waitfor "$want"; then row "Menus in $lang" "✅ $want"
+            else row "Menus in $lang" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+            pkill -TERM -x Screensun || true; wait_quit || true
+          done
+          if [ $fail -ne 0 ]; then echo "::error title=Languages (${{ matrix.runner }})::see the results table"; exit 1; fi
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -418,6 +519,8 @@ jobs:
             desktop.png
             lockscreen.jpg
             welcome.png
+            settings.png
+            citysearch.png
             saver.png
             simple.png
             simple-lockscreen.jpg
