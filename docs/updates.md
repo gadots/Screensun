@@ -1,85 +1,37 @@
-# Automatic updates (#9)
+# Updates (#9)
 
-Screensun checks for a new version once a week, downloads it, checks its signature and replaces itself in
-`/Applications`. The settings (scene, city, lock screen, recent cities, the welcome already seen) stay, because
-they live in the app's container (`~/Library/Containers/app.screensun.Screensun`), which an update doesn't touch.
-
-## The choice: Sparkle 2
-
-| Option | Installs the update | Works without an Apple Developer ID | Work |
-|---|---|---|---|
-| **[Sparkle 2](https://sparkle-project.org)** (chosen) | Yes, in place, and relaunches if asked | Yes: it trusts its own EdDSA signature, so an ad-hoc signed app can update | A key, an appcast per release |
-| "New version available" check against the GitHub Releases API | No: it opens the download page, and the user repeats the install and the "Open Anyway" step | Yes | Small |
-| Homebrew cask | Only for people who use Homebrew | Yes | A tap to keep up to date |
-| Mac App Store | Yes | No (needs the developer account, and the screen saver has to go, #26) | Large |
-
-Sparkle is the standard updater for Mac apps outside the App Store, and it fits the way Screensun ships today:
-
-- **Ad-hoc signed builds.** Sparkle accepts an update when its EdDSA signature matches the key in the installed
-  app, even if the Apple code signature changed, which it does on every ad-hoc build. Once Screensun gets a
-  Developer ID (#4), Sparkle keeps working with the same key.
-- **Sandboxed app.** Sparkle's installer service replaces the app from outside the sandbox
-  (`SUEnableInstallerLauncherService`, plus a `mach-lookup` exception in the entitlements).
-- **No Gatekeeper step after an update.** Sparkle removes the quarantine flag from what it installs, so the
-  "Open Anyway" step happens only on the first install.
-- **Privacy.** A check is one request for `appcast.xml` on github.com. Sparkle's system profile is off: nothing
-  about the Mac is sent.
+Screensun tells you when a new version is out and opens its download page. It doesn't install it by itself.
 
 ## How it works
 
 | Part | Where | What it does |
 |---|---|---|
-| Updater | `mac/Screensun/Updater.swift` | Starts Sparkle when the build has a key, and logs every step to `status.log` (with `-debugStatusLog YES`). A check that finds something while the app is in the background doesn't pop a window: the menu shows **Install Screensun X…** instead. Right after launch or login, Sparkle's window opens. |
-| Menu | `mac/Screensun/MenuBarController.swift` | **Check for Updates…** above Quit (only in builds with a key). |
-| Settings | `mac/project.yml` | Sparkle 2.11.1 as a Swift package. Info.plist: `SUFeedURL` (the latest release's `appcast.xml`), `SUPublicEDKey`, a check every 7 days (`SUScheduledCheckInterval` 604800) with no "may I check?" question (`SUEnableAutomaticChecks`). In Sparkle's window the user can also choose to install updates without being asked. |
-| Build number | `.github/workflows/mac.yml` | `CFBundleVersion` is the run number of the mac workflow, so every release has a higher one than the last. Sparkle compares it, not the version name. |
-| Signing and appcast | `mac/release/sparkle.mjs` | Plain Node, no packages: derives the public key from the private one, signs the zip (Ed25519) and writes `appcast.xml`, with the release notes. Tested in `web/tests/sparkle.test.mjs`. |
-| Release | `.github/workflows/mac.yml`, job `attach` | After the smoke and update tests pass on all three Macs, attaches `Screensun.zip` and then `appcast.xml` to the release. The feed URL `releases/latest/download/appcast.xml` always points at the newest published release, so a draft or a pre-release is never offered. |
-| Test | `.github/workflows/mac.yml`, job `update` | Makes an "8.0.0" and an "8.0.1" from the build, signed with a throwaway key, serves an appcast on 127.0.0.1, and checks that 8.0.0 finds 8.0.1, installs it in `/Applications` when it quits, and that 8.0.1 starts with the scene, city and welcome state chosen before. It also lists any question macOS shows at that launch. |
+| Check | `mac/Screensun/Updater.swift` | Once a week (looked at every 6 hours) it asks GitHub for the latest release: `GET https://api.github.com/repos/gadots/Screensun/releases/latest`, with no account and nothing about the Mac. A fresh install starts counting the week on its first launch, since it's the newest version already. |
+| Which release counts | same | Only a published release (not a draft or a pre-release) that already has `Screensun.zip` attached, and whose tag (`v1.2.0`) is a higher version than the app's `CFBundleShortVersionString`. The zip is attached only after the Mac tests pass, so a release is never offered before it can be downloaded. |
+| Notice | same | A small window, once per version: "Screensun X is available", with **Open Download Page** and **Later**. It doesn't block the app or quitting. |
+| Menu | `mac/Screensun/MenuBarController.swift` | **Download Screensun X…** at the top while a newer version is out, and **Check for Updates…** above Quit, which always answers (up to date, new version, or no connection). |
+| Version numbers | `mac/project.yml`, `.github/workflows/mac.yml` | `CFBundleShortVersionString` comes from the release tag and `CFBundleVersion` from the workflow's run number. Before this, XcodeGen wrote 1.0 and 1 into every build. |
+| Test | `.github/workflows/mac.yml`, smoke step "New version notice" | A `latest-release.json` file next to `status.log` stands in for GitHub's answer (`-debugStatusLog YES -debugCheckForUpdates YES`). Checks a newer release with its zip (announced once, in the menu, quitting still works), the same version, and a newer one without its zip. |
 
-The installed screen saver (`~/Library/Screen Savers`) is a copy made by **Install Screen Saver…**, so it stays
-on the old version after an update until it's installed again. Updating it by itself is part of #13. The screen
-saver inside the app does update.
+Updating by hand keeps the settings: they live in the app's container
+(`~/Library/Containers/app.screensun.Screensun`), not in the app, and the bundle id doesn't change. As long as
+the app isn't notarized (#4), macOS may ask for location again, and the first open of each new zip needs the
+"Open Anyway" step again. The installed screen saver stays on the old version until it's installed again from
+the menu (#13).
 
-## One-time setup (Gad)
+## Why not install updates by themselves
 
-Updates need a signing key. Its private half goes into the repo's Actions secrets; it must never be committed or
-pasted anywhere else, because whoever has it can push updates to every installed Screensun.
+That's what [Sparkle](https://sparkle-project.org) does, and it works with Screensun's ad-hoc builds: it trusts
+its own EdDSA signature instead of an Apple Developer ID, removes the quarantine flag (so no "Open Anyway" after
+an update) and handles the sandbox. It was built and tested on 2026-12-29 (on GitHub's Intel Mac, 8.0.0 found
+8.0.1, installed it in `/Applications` and the new version kept the scene, city and welcome state).
 
-1. Download `Sparkle-2.11.1.tar.xz` from [Sparkle's 2.11.1 release](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.1)
-   and double-click it: it unpacks into a `Sparkle-2.11.1` folder in Downloads.
-2. In Terminal, make the key. It's saved in your login keychain (that's the backup) and it prints the public key:
+It needs a signing key that lives only in the repo's Actions secrets, and Gad chose not to set one up for now
+(2026-12-29). That work is on the branch `claude/sparkle-updates` (Sparkle 2.11.1, signing and appcast with
+Node, the `update` test job, the release step that publishes `appcast.xml`). To turn it on later:
 
-   ```
-   ~/Downloads/Sparkle-2.11.1/bin/generate_keys --account screensun
-   ```
-
-   If the folder has another name, drag `generate_keys` from Finder into Terminal instead of typing the path.
-3. Copy the private key to the clipboard, and delete the file it passes through:
-
-   ```
-   ~/Downloads/Sparkle-2.11.1/bin/generate_keys --account screensun -x /tmp/screensun-key && pbcopy < /tmp/screensun-key && rm /tmp/screensun-key
-   ```
-
-4. On GitHub: **Settings › Secrets and variables › Actions › New repository secret**. Name
-   `SPARKLE_PRIVATE_KEY`, paste the value, **Add secret**.
-
-From then on every Mac build carries the public key (the build log shows "Updates on"), and a release refuses to
-go out without it.
-
-## Each release
-
-Nothing changes: publish the release on GitHub as before (tag `vX.Y.Z`). The workflow builds it, tests it on
-three Macs, attaches the zip and then the appcast. From then on, installed copies see it at their next weekly
-check, or right away with **Check for Updates…**. The release notes show in Sparkle's window.
-
-Versions 1.0.0 and 1.0.1 have no updater: the first release with this one has to be installed by hand, once.
-
-## If something goes wrong
-
-- **The key leaks:** make a new one (steps 2 and 3 with `--account screensun-2`), replace
-  the secret, and publish a release. Copies with the old key can't verify it, so they need one manual install.
-- **The release has no appcast:** the `attach` job failed or the secret is missing; the run's log says which.
-  Re-run the workflow after fixing it.
-- **A Mac doesn't update:** run it with `open /Applications/Screensun.app --args -debugStatusLog YES` and read
-  `~/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log`.
+1. Make an Ed25519 key in Sparkle's format (the base64 of a 32-byte seed) and add it as the repository secret
+   `SPARKLE_PRIVATE_KEY`. The key must never be committed or pasted anywhere else: whoever has it can push
+   updates to every installed copy.
+2. Merge that branch's changes. Every build then carries the public key, and each release gets `appcast.xml`.
+3. The first version with Sparkle is installed by hand once; the ones after it install by themselves.

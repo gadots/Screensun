@@ -5,7 +5,14 @@ Dates are when the version was published. See also the [releases](https://github
 
 ## Unreleased
 
-Nothing yet.
+### New
+- Screensun tells you when a new version is out: once a week it looks at GitHub, and if there's a newer release
+  it says so once and adds **Download Screensun X…** to the menu, which opens the release page.
+  **Check for Updates…** in the menu looks right away. Replacing the app keeps your settings (#9).
+
+### Fixed
+- The app and the screen saver show their real version and build number (Finder and Settings › About said
+  1.0 (1)) (#9).
 
 ## 1.1.0 (2026-12-29)
 
@@ -23,9 +30,6 @@ The 1.0.1 release (2026-12-23) went out without an app to download; 1.1.0 includ
   the light at any hour without touching the desktop, the general options, and the version in About (#14).
 - Automated tests for the sun math and the scene and city lists, on Linux for every PR (#15, #40).
 - The zip comes with the steps to open Screensun the first time, in English and Spanish (#48).
-- Automatic updates: Screensun checks for a new version once a week, installs it in place and keeps your settings.
-  **Check for Updates…** in the menu checks now. This version has to be installed by hand once; the next ones
-  arrive by themselves (#9).
 
 ### Better
 - The desktop picture is only replaced for the lock screen after you turn that option on, and your own picture
