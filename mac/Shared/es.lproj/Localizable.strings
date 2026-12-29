@@ -120,4 +120,13 @@
 
 /* Updates (#9) */
 "Check for Updates…" = "Buscar actualizaciones…";
-"Install Screensun %@…" = "Instalar Screensun %@…";
+"Download Screensun %@…" = "Descargar Screensun %@…";
+"Screensun is up to date" = "Screensun está al día";
+"You have version %@, the newest one." = "Tenés la versión %@, la más nueva.";
+"Couldn’t check for updates" = "No se pudo buscar actualizaciones";
+"Check your internet connection and try again." = "Revisá la conexión a internet y probá de nuevo.";
+"Screensun %@ is available" = "Ya está Screensun %@";
+"Download it from its page and replace the app in Applications. Your scene, city and other settings stay as they are." = "Bajala desde su página y reemplazá la app en Aplicaciones. Tu escena, tu ciudad y el resto de los ajustes quedan como están.";
+"Open Download Page" = "Abrir la página de descarga";
+"Later" = "Más tarde";
+"OK" = "OK";

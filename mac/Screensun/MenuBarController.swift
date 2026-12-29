@@ -49,9 +49,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             note.toolTip = L10n.text("WebGL isn’t available (this happens in some virtual machines, remote sessions and with graphics card problems). The background still follows the color of daylight.")
             menu.addItem(note)
         }
-        if let version = Updater.shared.pendingVersion {
-            // #9: a scheduled check found a new version; Sparkle's window opens from here.
-            menu.addItem(item(L10n.text("Install Screensun \(version)…"), #selector(checkForUpdates)))
+        if let release = Updater.shared.available {
+            // #9: a newer version is out; this opens its download page.
+            menu.addItem(item(L10n.text("Download Screensun \(release.version)…"), #selector(openReleasePage)))
         }
         menu.addItem(.separator())
 
@@ -151,9 +151,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(L10n.text("Settings…"), #selector(showSettings), key: ","))
 
         menu.addItem(.separator())
-        if Updater.shared.isAvailable {
-            menu.addItem(item(L10n.text("Check for Updates…"), #selector(checkForUpdates)))
-        }
+        menu.addItem(item(L10n.text("Check for Updates…"), #selector(checkForUpdates)))
         menu.addItem(item(L10n.text("Quit Screensun"), #selector(quit), key: "q"))
     }
 
@@ -295,7 +293,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func checkForUpdates() {
-        Updater.shared.checkForUpdates()
+        Updater.shared.checkNow()
+    }
+
+    @objc private func openReleasePage() {
+        Updater.shared.openReleasePage()
     }
 
     @objc private func quit() {

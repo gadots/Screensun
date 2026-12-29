@@ -4,10 +4,10 @@ name: web
 # gets them without using macOS minutes; the Mac tests stay on demand (see mac.yml and docs/QA.md).
 on:
   pull_request:
-    paths: ["web/**", "site/**", "mac/install/**", "mac/release/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
+    paths: ["web/**", "site/**", "mac/install/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
   push:
     branches: [main]
-    paths: ["web/**", "site/**", "mac/install/**", "mac/release/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
+    paths: ["web/**", "site/**", "mac/install/**", "mac/**/*.swift", "mac/**/*.strings", "mac/project.yml", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
