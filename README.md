@@ -72,6 +72,9 @@ The app is signed ad hoc, not with a Developer ID, which is why macOS warns abou
 - **Covered desktop.** To pause behind full-screen apps, Screensun reads where other apps' windows are. It doesn't
   read what's in them and needs no extra permission.
 - **No accounts, ads or analytics.** The app is sandboxed. The scene page loads its typeface from Google Fonts.
+- **The website.** The public page at [gadots.github.io/Screensun](https://gadots.github.io/Screensun/) and its install
+  guide count visits and clicks on their buttons with PostHog, without cookies or anything stored in the browser,
+  and skip browsers that send Do Not Track. The app and the scene page send nothing.
 
 ## Web page
 
