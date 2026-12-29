@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<script src="https://gadots.github.io/shared/sidequest.js" defer></script>
 <title>Screensun: sunlight from your window, on your desktop</title>
 <meta name="description" content="A live wallpaper for Mac: sunlight through a window, following the real sun where you are.">
 <meta property="og:type" content="website">
@@ -88,9 +89,14 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";margin-left:auto;padding-left:12px;font-size:22px;color:var(--rust)}
 details[open] summary::after{content:"–"}
 details p{color:var(--dim);max-width:62ch}
+/* SideQuest Labs strip and footer, drawn by the hub's sidequest.js. These lines keep their space and show the plain links before it loads. */
+sidequest-strip,sidequest-footer{display:block;background:#101113}
+sidequest-strip{min-height:45px}
+sidequest-strip>a,sidequest-footer>a{display:block;max-width:1080px;margin:0 auto;padding:12px var(--padr) 12px var(--pad);color:#f1efe9;font-size:14px;line-height:21px}
 </style>
 </head>
 <body>
+<sidequest-strip><a href="https://gadots.github.io/">A SideQuest Labs project</a></sidequest-strip>
 <header class="hero" id="top">
  <div class="nav"><span>Screensun</span><div class="lang" role="group" data-t-label="language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div></div>
  <div class="msg">
@@ -133,6 +139,7 @@ details p{color:var(--dim);max-width:62ch}
 </main>
 
 <footer><div class="in"><span data-t="footer"></span><span><a href="install/" id="installFoot" data-t="installShort"></a> · <a href="https://github.com/gadots/Screensun/issues/new" data-t="feedback"></a> · <a href="https://github.com/gadots/Screensun/releases" data-t="news"></a> · <a href="#privacy" id="privacyLink" data-t="privacy"></a> · <a href="https://github.com/gadots/Screensun" data-t="code"></a></span></div></footer>
+<sidequest-footer project="Screensun"><a href="https://gadots.github.io/">More projects at SideQuest Labs</a></sidequest-footer>
 
 <script>
 {
