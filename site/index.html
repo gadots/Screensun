@@ -58,6 +58,7 @@ footer a{display:inline-flex;align-items:center;min-height:48px}
 .cta{display:grid;gap:10px;justify-content:center}
 .cta .btn{width:100%}
 @media(min-width:560px){.cta{display:flex;flex-wrap:wrap}.cta .btn{width:auto}}
+.btn .gh{flex:none;margin-right:10px}
 .note{font-size:16px;color:#f3e3d3;min-height:1.5em;margin:12px auto 0;max-width:46ch}
 .meta{font-size:16px;color:#d9c2ad;margin:4px 0 0}
 
@@ -96,10 +97,9 @@ details p{color:var(--dim);max-width:62ch}
   <h1><span data-t="title1"></span> <em data-t="title2"></em></h1>
   <p class="lead" data-t="lead"></p>
   <div class="cta">
-   <a class="btn main" id="mainCta" href="install/"></a>
-   <a class="btn ghost" id="tryCta" href="scene/" data-t="try"></a>
+   <a class="btn main" id="mainCta" href="https://github.com/gadots/Screensun"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span id="mainLabel"></span></a>
+   <a class="btn ghost" id="tryCta" href="scene/"><span id="tryLabel"></span></a>
   </div>
-  <p class="note" id="ctaNote" aria-live="polite"></p>
   <p class="meta" data-t="meta"></p>
  </div>
  <div class="desk" id="desk" aria-hidden="true">
@@ -147,10 +147,7 @@ const STRINGS = {
   language: "Language",
   title1: "Sunlight from your window,", title2: "on your desktop",
   lead: "A live wallpaper for Mac that follows the real sun where you are, from the red of dawn to the warm light of the afternoon.",
-  download: "Download for Mac", soon: "Coming soon for Mac", soonNote: "Downloads open soon. Meanwhile, try it in your browser.",
-  sendLink: "Send me the link for my Mac", try: "Try it in your browser",
-  copied: "Link copied. Open it on your Mac.", openOnMac: "Open this page on your Mac to get it.", shared: "Sent.",
-  shareText: "Screensun, a live wallpaper for Mac",
+  download: "Download for Mac", github: "See it on GitHub", try: "Try it in your browser",
   meta: "Free · macOS 13 or later · Apple silicon and Intel",
   deskApp: "Screensun", captionDay: "A whole day in 12 seconds",
   scenes: { persiana: "Blinds", arco: "Arch", limonero: "Lemon Tree", follaje: "Leaves" },
@@ -171,10 +168,7 @@ const STRINGS = {
   language: "Idioma",
   title1: "La luz de tu ventana,", title2: "en tu escritorio",
   lead: "Un fondo de pantalla vivo para Mac que sigue al sol real de tu ciudad, del rojo del amanecer a la luz cálida de la tarde.",
-  download: "Bajar para Mac", soon: "Muy pronto para Mac", soonNote: "La descarga abre pronto. Mientras tanto, probala en el navegador.",
-  sendLink: "Mandarme el link para la Mac", try: "Probarla en el navegador",
-  copied: "Link copiado. Abrilo en tu Mac.", openOnMac: "Abrí esta página en tu Mac para bajarla.", shared: "Listo.",
-  shareText: "Screensun, un fondo de pantalla vivo para Mac",
+  download: "Bajar para Mac", github: "Ver en GitHub", try: "Probarla en el navegador",
   meta: "Gratis · macOS 13 o posterior · Apple silicon e Intel",
   deskApp: "Screensun", captionDay: "Un día entero en 12 segundos",
   scenes: { persiana: "Persiana", arco: "Arco", limonero: "Limonero", follaje: "Follaje" },
@@ -212,7 +206,9 @@ function renderText() {
 }
 for (const b of document.querySelectorAll(".lang button")) b.addEventListener("click", () => { lang = b.dataset.lang; store.set("lang", lang); render(); });
 
-// On a phone or tablet nobody can install a Mac app, so the main button saves the link for the Mac.
+// The main button goes to the code on GitHub. Once downloads open, on a Mac it downloads the app instead,
+// and GitHub takes the second button's place.
+const REPO_URL = "https://github.com/gadots/Screensun";
 const isMac = /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const frame = $("scene");
@@ -232,12 +228,14 @@ function drawCaption() {
 
 function render() {
  renderText();
- const main = $("mainCta");
- main.textContent = !isMac ? t("sendLink") : DOWNLOADS_OPEN ? t("download") : t("soon");
- main.href = isMac && DOWNLOADS_OPEN ? DOWNLOAD_URL : "install/?lang=" + lang;
- for (const id of ["tryCta", "tryCta2"]) $(id).href = "scene/?lang=" + lang;
+ const downloads = isMac && DOWNLOADS_OPEN;
+ $("mainCta").href = downloads ? DOWNLOAD_URL : REPO_URL;
+ $("mainLabel").textContent = downloads ? t("download") : t("github");
+ $("mainCta").querySelector(".gh").style.display = downloads ? "none" : "";
+ $("tryCta").href = downloads ? REPO_URL : "scene/?lang=" + lang;
+ $("tryLabel").textContent = downloads ? t("github") : t("try");
+ $("tryCta2").href = "scene/?lang=" + lang;
  for (const id of ["installLink", "installFoot"]) $(id).href = "install/?lang=" + lang;
- $("ctaNote").textContent = "";
  frame.title = t("captionDay");
  // A fixed place with long summer days, so the demo always shows dawn, noon and dusk.
  if (!frame.getAttribute("src"))
@@ -245,20 +243,6 @@ function render() {
  drawCaption();
 }
 
-$("mainCta").addEventListener("click", e => {
- if (isMac) {
-  if (!DOWNLOADS_OPEN) { e.preventDefault(); $("ctaNote").textContent = t("soonNote"); }
-  return;
- }
- e.preventDefault();
- const url = location.href.split(/[?#]/)[0];
- const done = k => { $("ctaNote").textContent = t(k); };
- const copy = () => navigator.clipboard
-  ? navigator.clipboard.writeText(url).then(() => done("copied"), () => done("openOnMac"))
-  : done("openOnMac");
- if (navigator.share) navigator.share({ title: "Screensun", text: t("shareText"), url }).then(() => done("shared"), err => { if (!err || err.name !== "AbortError") copy(); });
- else copy();
-});
 $("privacyLink").addEventListener("click", () => { $("privacy").open = true; });
 
 const bridge = () => { try { return frame.contentWindow.screensun || null; } catch (e) { return null; } };
