@@ -81,7 +81,9 @@ test("built for phones", () => {
     for (const [, px] of page.matchAll(/min-height:\s*(\d+)px/g)) assert.ok(+px >= 48, `${px}px tap target`);
   }
   assert.match(html, /<div class="desk" id="desk" aria-hidden="true">/);
-  assert.match(script, /navigator\.share/);
+  // The main button goes to the repository on GitHub until downloads open.
+  assert.match(html, /id="mainCta" href="https:\/\/github\.com\/gadots\/Screensun"/);
+  assert.match(script, /const REPO_URL = "https:\/\/github\.com\/gadots\/Screensun"/);
 });
 
 test("link preview picture is 1200 by 630", () => {
