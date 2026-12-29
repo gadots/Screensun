@@ -13,6 +13,8 @@ Dates are when the version was published. See also the [releases](https://github
 - App icon, menu bar icon and screen saver thumbnail: sunlight through an arched window on a warm wall (#8, #35).
 - Search any city from the menu (Place › Search City…, "Buscar ciudad…" in Spanish) with Apple Maps. The last
   five you chose stay in the Place menu. Only what you type goes to Apple, never your location (#16).
+- Settings window (menu › Settings…, ⌘,): a live preview of every scene, a time slider and "Play the Day" to see
+  the light at any hour without touching the desktop, the general options, and the version in About (#14).
 - Automated tests for the sun math and the scene and city lists, on Linux for every PR (#15, #40).
 - The zip comes with the steps to open Screensun the first time, in English and Spanish (#48).
 
