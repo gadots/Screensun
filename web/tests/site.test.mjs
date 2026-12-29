@@ -19,9 +19,9 @@ const { DOWNLOADS_OPEN, DOWNLOAD_URL } = vm.runInNewContext(
 const STRINGS = stringsOf(pages.landing);
 const GUIDE = stringsOf(pages.install);
 
-test("downloads are open and point at the newest release's zip", () => {
+test("downloads are open and point at the newest release's page", () => {
   assert.equal(DOWNLOADS_OPEN, true);
-  assert.equal(DOWNLOAD_URL, "https://github.com/gadots/Screensun/releases/latest/download/Screensun.zip");
+  assert.equal(DOWNLOAD_URL, "https://github.com/gadots/Screensun/releases/latest");
 });
 
 test("English and Spanish have the same text keys", () => {
