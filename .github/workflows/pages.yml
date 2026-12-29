@@ -1,0 +1,51 @@
+name: pages
+
+# Publishes the public page (#47) with GitHub Pages: site/ plus web/index.html as the live scene, so the
+# page always shows the app's own scene. It runs only from Actions > pages > Run workflow for now; once
+# Pages is turned on (Settings > Pages > Source: GitHub Actions), it can also run on every push to main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Assemble the page
+        run: |
+          mkdir -p _site/scene
+          # The landing page, the install guide (install/) and their pictures; not the script that draws preview.png.
+          cp -r site/. _site/
+          rm _site/make_preview.py
+          # The scene is the app's own page. Opened on its own (Try it in your browser), it needs a doctype
+          # and a viewport line for phones, which the app's web view doesn't.
+          { printf '<!DOCTYPE html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'; cat web/index.html; } > _site/scene/index.html
+          touch _site/.nojekyll
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

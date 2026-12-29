@@ -96,7 +96,12 @@ jobs:
 
       - name: Package
         run: |
-          ditto -c -k --keepParent build/Build/Products/Release/Screensun.app Screensun.zip
+          # The zip holds the app and the steps to open it the first time, in English and Spanish (#48).
+          mkdir -p package
+          ditto build/Build/Products/Release/Screensun.app package/Screensun.app
+          cp mac/install/*.txt package/
+          ditto -c -k package Screensun.zip
+          unzip -l Screensun.zip | grep -E 'Screensun.app/$|How to open Screensun.txt|Cómo abrir Screensun.txt'
 
       - uses: actions/upload-artifact@v6
         with:
@@ -137,6 +142,11 @@ jobs:
           echo "## ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
           echo "| Check | Result |" >> results.md
           echo "|---|---|" >> results.md
+          for f in "How to open Screensun.txt" "Cómo abrir Screensun.txt"; do
+            if [ -s "$f" ]; then echo "| Install steps in the zip: $f | ✅ |" >> results.md
+            else echo "| Install steps in the zip: $f | ❌ missing |" >> results.md
+                 echo "::error title=Install steps (${{ matrix.runner }})::$f is not in the zip"; exit 1; fi
+          done
 
       - name: Launch and stay running
         run: |

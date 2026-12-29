@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1c15">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<title>How to install Screensun</title>
+<meta name="description" content="How to open Screensun on your Mac the first time, on macOS 15 or later and on macOS 13 or 14.">
+<style>
+/* Mobile first: one column under 720px. Text is 16px or more and every tap target 48px or more,
+   so it reads and taps well on a 360px phone. */
+:root{--paper:#f6ece0;--ink:#2a1c15;--dim:#5d4537;--line:#e3cdb6;--card:#fff8f0;--rust:#b4461a;--sun:#ffb347;--plum:#3a2230;
+ --pad:max(20px,env(safe-area-inset-left));--padr:max(20px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,sans-serif;overflow-x:clip}
+a{color:var(--rust)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.015em;margin:0 0 .4em}
+h2{font-size:clamp(26px,6.5vw,40px)}
+p{margin:0 0 .8em}
+section{padding:48px var(--padr) 48px var(--pad)}
+.in{max-width:1080px;margin:0 auto}
+.lang{display:flex;gap:2px;font-size:16px;font-weight:600}
+.lang button{font:inherit;color:inherit;background:none;border:0;min-height:48px;min-width:48px;padding:0 8px;border-radius:999px;cursor:pointer;opacity:.7}
+.lang button[aria-pressed=true]{opacity:1;background:rgba(255,247,238,.16)}
+.btn{font:inherit;font-weight:700;font-size:17px;border-radius:999px;padding:0 24px;min-height:52px;border:0;cursor:pointer;text-decoration:none;
+ display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.main{background:var(--sun);color:#2a1508}
+.btn.ghost{background:rgba(255,247,238,.12);color:#fff7ee;border:1px solid rgba(255,247,238,.4)}
+.btn.dark{background:var(--ink);color:#fff7ee}
+.btn.line{background:none;color:var(--ink);border:1px solid #d6bfa8}
+.btn:focus-visible,.lang button:focus-visible,.tabs button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+footer{padding:24px var(--padr) max(24px,env(safe-area-inset-bottom)) var(--pad);border-top:1px solid var(--line);font-size:16px;color:#6e5547}
+footer .in{display:flex;gap:4px 20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer a{display:inline-flex;align-items:center;min-height:48px}
+[hidden]{display:none!important}
+
+.top{background:#2a1c15;color:#fff7ee;padding:0 var(--padr) 36px var(--pad)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1080px;margin:0 auto;padding-top:max(10px,env(safe-area-inset-top))}
+.nav a{color:#fff7ee;font-weight:800;font-size:18px;text-decoration:none;display:inline-flex;align-items:center;min-height:48px}
+.top .in{padding-top:18px}
+.top h1{font-size:clamp(32px,8vw,52px)}
+.top p{color:#f3e3d3;max-width:58ch;font-size:17px}
+.tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:6px calc(-1 * var(--padr)) 0 calc(-1 * var(--pad));padding:2px var(--padr) 2px var(--pad)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;font:inherit;font-size:16px;font-weight:600;border:1px solid #d6bfa8;background:var(--card);color:var(--ink);border-radius:999px;padding:0 18px;min-height:48px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:14px;counter-reset:s}
+@media(min-width:720px){.steps{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;align-content:start}
+.steps li::before{content:counter(s);grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700}
+.steps strong{font-size:18px}
+.steps .d{grid-column:2;color:var(--dim)}
+.steps .shot{grid-column:1/-1;margin-top:8px;background:#ececec;border-radius:10px;padding:12px;font:16px/1.35 -apple-system,system-ui,sans-serif;color:#333}
+.shot .m{font-weight:700;margin-bottom:8px}
+.shot .bt{display:flex;gap:6px;flex-wrap:wrap}
+.shot .bt span{background:#fff;border:1px solid #c9c9c9;border-radius:6px;padding:3px 10px}
+.shot .bt span.on{background:#2f6fe4;color:#fff;border-color:#2f6fe4}
+.why{font-size:16px;color:var(--dim);margin-top:20px;max-width:62ch}
+.back{margin-top:8px}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="nav"><a href="../" id="home">Screensun</a><div class="lang" role="group" data-t-label="language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div></div>
+ <div class="in">
+  <h1 data-t="title"></h1>
+  <p data-t="lead"></p>
+ </div>
+</header>
+<main>
+<section><div class="in">
+ <div class="tabs" role="group" data-t-label="macosVersion"><button type="button" id="os15" data-t="os15"></button><button type="button" id="os13" data-t="os13"></button></div>
+ <ol class="steps" id="steps"></ol>
+ <p class="why" data-t="why"></p>
+ <p class="back"><a class="btn dark" href="../" id="homeBtn" data-t="back"></a></p>
+</div></section>
+</main>
+<footer><div class="in"><span data-t="footer"></span><span><a href="https://github.com/gadots/Screensun/issues/new" data-t="help"></a></span></div></footer>
+
+<script>
+{
+const STRINGS = {
+ en: {
+  pageTitle: "How to install Screensun", language: "Language", macosVersion: "macOS version",
+  title: "Install Screensun in 2 minutes",
+  lead: "Apple hasn't checked Screensun yet, so the first time macOS asks you for one extra permission. You only do this once. Pick your macOS version:",
+  os15: "macOS 15 or later", os13: "macOS 13 or 14",
+  steps15: [
+   ["Download Screensun.zip", "Safari unzips it. Drag Screensun to your Applications folder."],
+   ["Open it once", "macOS says it can't check the app. Click Done.", ["Apple cannot check “Screensun” for malicious software.", ["Move to Trash", "Done*"]]],
+   ["Allow it", "Open System Settings › Privacy & Security, scroll down to Security and click Open Anyway. Confirm with your password or Touch ID.", ["“Screensun” was blocked to protect your Mac.", ["Open Anyway*"]]],
+   ["Open it again", "Click Open when macOS asks once more. From then on it opens like any app.", ["Open “Screensun”?", ["Cancel", "Open*"]]]],
+  steps13: [
+   ["Download Screensun.zip", "Open it and drag Screensun to your Applications folder."],
+   ["Right-click › Open", "In Applications, right-click Screensun and choose Open.", ["macOS cannot verify the developer of “Screensun”. Are you sure you want to open it?", ["Cancel", "Open*"]]],
+   ["Done", "The welcome window opens. Next time, a double-click is enough."]],
+  why: "Apple's check is a paid step we'll take before the launch. The alert texts follow Apple's own guide. The zip also has these steps, in How to open Screensun.txt.",
+  back: "Back to Screensun", footer: "Screensun for Mac", help: "Need help?",
+ },
+ es: {
+  pageTitle: "Cómo instalar Screensun", language: "Idioma", macosVersion: "Versión de macOS",
+  title: "Instalá Screensun en 2 minutos",
+  lead: "Apple todavía no revisó Screensun, así que la primera vez macOS te pide un permiso extra. Se hace una sola vez. Elegí tu versión de macOS:",
+  os15: "macOS 15 o posterior", os13: "macOS 13 o 14",
+  steps15: [
+   ["Bajá Screensun.zip", "Safari lo descomprime solo. Arrastrá Screensun a la carpeta Aplicaciones."],
+   ["Abrila una vez", "macOS avisa que no puede revisar la app. Hacé clic en Listo.", ["Apple no puede comprobar si hay software malicioso en “Screensun”.", ["Mover a la papelera", "Listo*"]]],
+   ["Permitila", "Abrí Configuración del Sistema › Privacidad y seguridad, bajá hasta Seguridad y hacé clic en Abrir igualmente. Confirmá con tu contraseña o Touch ID.", ["Se bloqueó “Screensun” para proteger tu Mac.", ["Abrir igualmente*"]]],
+   ["Abrila de nuevo", "Hacé clic en Abrir cuando macOS pregunte otra vez. Desde ahí se abre como cualquier app.", ["¿Abrir “Screensun”?", ["Cancelar", "Abrir*"]]]],
+  steps13: [
+   ["Bajá Screensun.zip", "Abrilo y arrastrá Screensun a la carpeta Aplicaciones."],
+   ["Clic derecho › Abrir", "En Aplicaciones, hacé clic derecho sobre Screensun y elegí Abrir.", ["macOS no puede verificar el desarrollador de “Screensun”. ¿Seguro que quieres abrirla?", ["Cancelar", "Abrir*"]]],
+   ["Listo", "Se abre la bienvenida. Las próximas veces alcanza con doble clic."]],
+  why: "La revisión de Apple es un trámite pago que vamos a hacer antes del lanzamiento. Los textos de los avisos siguen la guía de Apple. El zip también trae estos pasos, en Cómo abrir Screensun.txt.",
+  back: "Volver a Screensun", footer: "Screensun para Mac", help: "¿Necesitás ayuda?",
+ },
+};
+
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// ?lang= first, then the visitor's own choice, then the browser's languages; English when nothing matches.
+function pickLang() {
+ const q = new URLSearchParams(location.search).get("lang");
+ const list = [q, store.get("lang"), ...(navigator.languages || [navigator.language])];
+ for (const l of list) { const k = String(l || "").slice(0, 2).toLowerCase(); if (STRINGS[k]) return k; }
+ return "en";
+}
+let lang = pickLang();
+const t = k => STRINGS[lang][k];
+function renderText() {
+ document.documentElement.lang = lang;
+ document.title = t("pageTitle");
+ for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+ for (const el of document.querySelectorAll("[data-t-label]")) el.setAttribute("aria-label", t(el.dataset.tLabel));
+ for (const b of document.querySelectorAll(".lang button")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+}
+for (const b of document.querySelectorAll(".lang button")) b.addEventListener("click", () => { lang = b.dataset.lang; store.set("lang", lang); render(); });
+
+// Older Macs open it from the right-click menu; macOS 15 and later need Privacy & Security.
+let osTab = new URLSearchParams(location.search).get("os") === "13" ? "os13" : "os15";
+function drawSteps() {
+ for (const id of ["os15", "os13"]) $(id).setAttribute("aria-pressed", String(id === osTab));
+ const ol = $("steps"); ol.textContent = "";
+ for (const [title, text, shot] of t(osTab === "os15" ? "steps15" : "steps13")) {
+  const li = document.createElement("li");
+  const s = document.createElement("strong"); s.textContent = title;
+  const p = document.createElement("span"); p.className = "d"; p.textContent = text;
+  li.append(s, p);
+  if (shot) {
+   const box = document.createElement("div"); box.className = "shot";
+   const m = document.createElement("div"); m.className = "m"; m.textContent = shot[0];
+   const bt = document.createElement("div"); bt.className = "bt";
+   for (const x of shot[1]) { const sp = document.createElement("span"); const on = x.endsWith("*"); sp.textContent = on ? x.slice(0, -1) : x; if (on) sp.className = "on"; bt.append(sp); }
+   box.append(m, bt); li.append(box);
+  }
+  ol.append(li);
+ }
+}
+function render() {
+ renderText();
+ for (const id of ["home", "homeBtn"]) $(id).href = "../?lang=" + lang;
+ drawSteps();
+}
+$("os15").onclick = () => { osTab = "os15"; drawSteps(); };
+$("os13").onclick = () => { osTab = "os13"; drawSteps(); };
+render();
+}
+</script>
+</body>
+</html>
