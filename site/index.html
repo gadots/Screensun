@@ -143,10 +143,11 @@ sidequest-strip>a,sidequest-footer>a{display:block;max-width:1080px;margin:0 aut
 
 <script>
 {
-// Downloads stay closed until the owner opens them (#47). Set this to true to show "Download for Mac";
-// it then points at the newest release's zip, and the install guide shows how to open it.
-const DOWNLOADS_OPEN = false;
-const DOWNLOAD_URL = "https://github.com/gadots/Screensun/releases/latest/download/Screensun.zip";
+// Downloads are open (#47): on a Mac the main button is "Download for Mac" and opens the newest release's page on
+// GitHub, where Screensun.zip is under Assets; the install guide shows how to open it. Set this to false to go
+// back to "See it on GitHub".
+const DOWNLOADS_OPEN = true;
+const DOWNLOAD_URL = "https://github.com/gadots/Screensun/releases/latest";
 
 const STRINGS = {
  en: {
