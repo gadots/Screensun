@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
+<script src="https://gadots.github.io/shared/sidequest.js" defer></script>
 <title>How to install Screensun</title>
 <meta name="description" content="How to open Screensun on your Mac the first time, on macOS 15 or later and on macOS 13 or 14.">
 <style>
@@ -62,9 +63,14 @@ footer a{display:inline-flex;align-items:center;min-height:48px}
 .shot .bt span.on{background:#2f6fe4;color:#fff;border-color:#2f6fe4}
 .why{font-size:16px;color:var(--dim);margin-top:20px;max-width:62ch}
 .back{margin-top:8px}
+/* SideQuest Labs strip and footer, drawn by the hub's sidequest.js. These lines keep their space and show the plain links before it loads. */
+sidequest-strip,sidequest-footer{display:block;background:#101113}
+sidequest-strip{min-height:49px}
+sidequest-strip>a,sidequest-footer>a{display:block;max-width:1080px;margin:0 auto;padding:12px var(--padr) 12px var(--pad);color:#f1efe9;font-size:16px;line-height:25px}
 </style>
 </head>
 <body>
+<sidequest-strip><a href="https://gadots.github.io/">A SideQuest Labs project</a></sidequest-strip>
 <header class="top">
  <div class="nav"><a href="../" id="home">Screensun</a><div class="lang" role="group" data-t-label="language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div></div>
  <div class="in">
@@ -81,6 +87,7 @@ footer a{display:inline-flex;align-items:center;min-height:48px}
 </div></section>
 </main>
 <footer><div class="in"><span data-t="footer"></span><span><a href="https://github.com/gadots/Screensun/issues/new" data-t="help"></a></span></div></footer>
+<sidequest-footer project="Screensun"><a href="https://gadots.github.io/">More projects at SideQuest Labs</a></sidequest-footer>
 
 <script>
 {
