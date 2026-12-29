@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap">
 <script src="https://gadots.github.io/shared/sidequest.js" defer></script>
+<script src="analytics.js" defer></script>
 <title>Screensun: sunlight from your window, on your desktop</title>
 <meta name="description" content="A live wallpaper for Mac: sunlight through a window, following the real sun where you are.">
 <meta property="og:type" content="website">
@@ -169,7 +170,7 @@ const STRINGS = {
   installLink: "See how to install it", installShort: "Install",
   faqTitle: "Questions",
   q1: "Does it use a lot of battery?", a1: "It runs at 30 frames per second on power, 15 on battery and 8 in Low Power Mode. It pauses behind full-screen apps and drops to 4 behind a maximized window.",
-  q2: "Do I have to share my location?", a2: "No. You can pick or search for a city instead. If you share it, it stays on your Mac, rounded to about 1 km, and is only used to work out the sun.",
+  q2: "Do I have to share my location?", a2: "No. You can pick or search for a city instead. If you share it, it stays on your Mac, rounded to about 1 km, and is only used to work out the sun. The app collects no usage data. This page counts visits and clicks on its buttons with PostHog, without cookies and without knowing who you are.",
   q3: "Is there an iPhone or Windows version?", a3: "Not for now, it's Mac only. You can watch the scene in any browser with Try it in your browser.",
   footer: "Screensun for Mac", feedback: "Feedback", news: "What's new", privacy: "Privacy", code: "Source code",
  },
@@ -190,7 +191,7 @@ const STRINGS = {
   installLink: "Ver cómo instalarla", installShort: "Instalar",
   faqTitle: "Preguntas",
   q1: "¿Gasta mucha batería?", a1: "Va a 30 cuadros por segundo enchufada, 15 con batería y 8 en modo de bajo consumo. Se pausa con apps en pantalla completa y baja a 4 detrás de una ventana maximizada.",
-  q2: "¿Tengo que dar mi ubicación?", a2: "No. Podés elegir o buscar una ciudad. Si la compartís, no sale de tu Mac: se redondea a 1 km más o menos y solo sirve para calcular el sol.",
+  q2: "¿Tengo que dar mi ubicación?", a2: "No. Podés elegir o buscar una ciudad. Si la compartís, no sale de tu Mac: se redondea a 1 km más o menos y solo sirve para calcular el sol. La app no junta datos de uso. Esta página cuenta visitas y clics en sus botones con PostHog, sin cookies y sin saber quién sos.",
   q3: "¿Hay versión para iPhone o Windows?", a3: "Por ahora no, es solo para Mac. Podés ver la escena en cualquier navegador con Probarla en el navegador.",
   footer: "Screensun para Mac", feedback: "Comentarios", news: "Novedades", privacy: "Privacidad", code: "Código fuente",
  },
