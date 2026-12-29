@@ -77,6 +77,9 @@ menu) and opens its page. Download the zip and replace the app in Applications: 
   read what's in them and needs no extra permission.
 - **Updates.** Once a week Screensun asks GitHub which version is the newest. Nothing about your Mac is sent.
 - **No accounts, ads or analytics.** The app is sandboxed. The scene page loads its typeface from Google Fonts.
+- **The website.** The public page at [gadots.github.io/Screensun](https://gadots.github.io/Screensun/) and its install
+  guide count visits and clicks on their buttons with PostHog, without cookies or anything stored in the browser,
+  and skip browsers that send Do Not Track. The app and the scene page send nothing.
 
 ## Web page
 

@@ -61,17 +61,41 @@ test("the hero plays a day of the app's own scenes", () => {
   assert.match(html, /href="install\/"/);
 });
 
-test("no analytics or third-party scripts, only the font", () => {
-  for (const page of Object.values(pages)) {
-    // The one script file is the SideQuest Labs strip and footer, served by the hub, which is also gadots'.
+test("no third-party scripts but the hub's strip and our own PostHog counter", () => {
+  for (const [name, page] of Object.entries(pages)) {
+    // The SideQuest Labs strip and footer, served by the hub, which is also gadots'.
     const hub = '<script src="https://gadots.github.io/shared/sidequest.js" defer></script>';
     assert.ok(page.includes(hub), "loads the SideQuest Labs strip and footer");
-    assert.doesNotMatch(page.replace(hub, ""), /<script[^>]+src=/);
+    // The visit counter (#75) is our own file next to the page; it loads PostHog itself.
+    const counter = `<script src="${name === "install" ? "../" : ""}analytics.js" defer></script>`;
+    assert.ok(page.includes(counter), `${name} loads the visit counter`);
+    assert.doesNotMatch(page.replace(hub, "").replace(counter, ""), /<script[^>]+src=/);
     const outside = [...page.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map(m => new URL(m[1]).host);
     const allowed = new Set(["fonts.googleapis.com", "fonts.gstatic.com", "github.com", "gadots.github.io"]);
     for (const host of outside) assert.ok(allowed.has(host), `unexpected host ${host}`);
     assert.doesNotMatch(page, /google-analytics|googletagmanager|plausible|gtag\(/);
   }
+});
+
+test("the visit counter keeps to what we promise", () => {
+  const counter = read("site/analytics.js");
+  // No cookies or storage, no recordings, heatmaps, surveys or person profiles, and Do Not Track is respected.
+  for (const line of [/cookieless_mode: "always"/, /person_profiles: "never"/, /disable_session_recording: true/,
+    /enable_heatmaps: false/, /disable_surveys: true/, /navigator\.doNotTrack/, /globalPrivacyControl/])
+    assert.match(counter, line);
+  assert.doesNotMatch(counter, /\.identify\(/);
+  // Only the project's public key goes in the page, never a personal API key.
+  assert.match(counter, /"phc_[A-Za-z0-9]+"/);
+  assert.doesNotMatch(counter, /phx_/);
+  assert.match(counter, /app = "screensun"/);
+  for (const name of ["download_clicked", "github_clicked", "try_in_browser_clicked"]) assert.match(counter, new RegExp(name));
+  // The download event matches the page's own download link.
+  assert.ok(DOWNLOAD_URL.endsWith("/gadots/Screensun/releases/latest"));
+  // The scene is also the Mac app's page, so it never loads the counter.
+  assert.doesNotMatch(read("web/index.html"), /analytics\.js|posthog/i);
+  // The privacy answer says so in both languages.
+  assert.match(STRINGS.en.a2, /PostHog, without cookies/);
+  assert.match(STRINGS.es.a2, /PostHog, sin cookies/);
 });
 
 test("built for phones", () => {
