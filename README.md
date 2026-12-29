@@ -56,6 +56,8 @@ place, pause the animation, turn on the lock screen picture, open Screensun at l
 
    The same steps come in the zip, in `How to open Screensun.txt` and `Cómo abrir Screensun.txt`.
 4. Look for the Screensun icon in the menu bar. On a MacBook with a notch, other icons may be hiding it.
+   From the menu, **Settings…** (⌘,) opens a window where you can preview every scene, move the time of day or
+   play the whole day before choosing one.
 
 The app is signed ad hoc, not with a Developer ID, which is why macOS warns about it.
 

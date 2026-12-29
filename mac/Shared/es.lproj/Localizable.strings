@@ -87,6 +87,37 @@
 "I couldn’t open that city. Try another one." = "No pude abrir esa ciudad. Probá con otra.";
 "I couldn’t find that city’s time zone. Try another one." = "No encontré la zona horaria de esa ciudad. Probá con otra.";
 
+/* Settings window (#14) */
+"Settings…" = "Ajustes…";
+"Screensun Settings" = "Ajustes de Screensun";
+"Scenes" = "Escenas";
+"General" = "General";
+"About" = "Acerca de";
+"Day sped up" = "Día acelerado";
+"Live" = "En vivo";
+"Preview" = "Vista previa";
+"Preview: %@ at %@" = "Vista previa: %1$@ a las %2$@";
+"On the desktop: %@" = "En el escritorio: %@";
+"%@, on the desktop" = "%@, en el escritorio";
+"Use This Scene" = "Usar esta escena";
+"Preview time" = "Hora de la vista previa";
+"Now" = "Ahora";
+"Stop" = "Parar";
+"Play the Day" = "Ver el día";
+"Sunrise %@" = "Sale el sol %@";
+"Sunset %@" = "Se pone %@";
+"Today the sun doesn’t rise or set in %@" = "Hoy el sol no sale ni se pone en %@";
+"Moving the time doesn’t change your desktop." = "Mover la hora no cambia tu escritorio.";
+"Location permission needed. Meanwhile using %@, the city you chose." = "Falta el permiso de ubicación. Mientras tanto uso %@, la ciudad que elegiste.";
+"Location permission needed. Meanwhile using %@, from your time zone." = "Falta el permiso de ubicación. Mientras tanto uso %@, por tu zona horaria.";
+"The light follows the sun in %@." = "La luz sigue al sol de %@.";
+"Using %@, from your time zone." = "Uso %@, por tu zona horaria.";
+"Sets a still picture of the scene as your desktop picture, which macOS shows when you lock the Mac. Your picture comes back when you turn it off or quit Screensun." = "Pone una imagen fija de la escena como fondo de escritorio, que macOS muestra al bloquear. Tu fondo vuelve cuando la apagás o cerrás Screensun.";
+"Version %@ (build %@)" = "Versión %1$@ (build %2$@)";
+"Real sunlight on your desktop." = "La luz del sol real en tu escritorio.";
+"Release Notes" = "Notas de la versión";
+"Send Feedback" = "Enviar comentarios";
+
 /* Updates (#9) */
 "Check for Updates…" = "Buscar actualizaciones…";
 "Install Screensun %@…" = "Instalar Screensun %@…";
