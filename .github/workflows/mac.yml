@@ -29,7 +29,9 @@ jobs:
   build:
     # On a PR, only the "qa" and "qa-all" labels start a run; any other label does nothing.
     if: github.event_name != 'pull_request' || github.event.label.name == 'qa' || github.event.label.name == 'qa-all'
-    runs-on: macos-15
+    # The universal build runs on the Intel pool: in December 2026 GitHub's Apple silicon Macs were often
+    # too busy, and a queued job is dropped after about 20 minutes. The tests still run on both kinds.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
