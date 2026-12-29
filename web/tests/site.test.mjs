@@ -103,3 +103,26 @@ test("the install steps in the zip match the page", () => {
   for (const s of ["Open Anyway", "Privacy & Security", "Done"]) assert.ok(pageEn.includes(s), s);
   for (const s of ["Abrir igualmente", "Privacidad y seguridad", "Listo"]) assert.ok(pageEs.includes(s), s);
 });
+
+test("the page's claims match the app", () => {
+  // Every scene the app has is named on the page, in English and with the app's Spanish name.
+  const names = [...read("web/index.html").matchAll(/^ *id: "[a-z]+", name: "([^"]+)"/gm)].map(m => m[1]);
+  const es = Object.fromEntries([...read("mac/Shared/es.lproj/Localizable.strings").matchAll(/^"([^"]+)" = "([^"]+)";/gm)].map(m => [m[1], m[2]]));
+  assert.equal(names.length, 7);
+  assert.match(STRINGS.en.f2t, /^Seven /);
+  assert.match(STRINGS.es.f2t, /^Siete /);
+  for (const n of names) {
+    assert.ok(STRINGS.en.f2.includes(n), `en f2 names ${n}`);
+    assert.ok(es[n] && STRINGS.es.f2.includes(es[n]), `es f2 names ${es[n]}`);
+  }
+  // The frame rates in the battery answer are the ones the app uses.
+  const power = read("mac/Screensun/PowerMonitor.swift");
+  assert.match(power, /isOnBattery \? 15 : 30/);
+  assert.match(power, /lowestFPS = 8\b/);
+  assert.match(read("mac/Screensun/WallpaperController.swift"), /mostlyHiddenFPS = 4\b/);
+  for (const lang of ["en", "es"]) for (const n of ["30", "15", "8", "4"]) assert.match(STRINGS[lang].a1, new RegExp(`\\b${n}\\b`), `${lang} a1 ${n}`);
+  // No promises about what comes later: the page says what the app does today.
+  for (const S of [STRINGS, GUIDE]) for (const s of Object.values(S))
+    for (const v of Object.values(s)) if (typeof v === "string")
+      assert.doesNotMatch(v, /before the launch|antes del lanzamiento|we'll|vamos a/i, v);
+});
