@@ -59,6 +59,10 @@ place, pause the animation, turn on the lock screen picture, open Screensun at l
 
 The app is signed ad hoc, not with a Developer ID, which is why macOS warns about it.
 
+**Updates.** From the first version with automatic updates (see [`CHANGELOG.md`](CHANGELOG.md)) on, Screensun
+checks for a new version once a week and installs it in place, keeping your settings and with no "Open Anyway"
+step. **Check for Updates…** in the menu checks right away. Details in [`docs/updates.md`](docs/updates.md).
+
 ## Permissions and privacy
 
 - **Location.** Screensun asks for your approximate location so the light matches your sun. It uses reduced
@@ -69,6 +73,8 @@ The app is signed ad hoc, not with a Developer ID, which is why macOS warns abou
   With several Spaces, macOS only changes the picture of the active Space on each display.
 - **Covered desktop.** To pause behind full-screen apps, Screensun reads where other apps' windows are. It doesn't
   read what's in them and needs no extra permission.
+- **Updates.** Once a week Screensun downloads the list of versions (`appcast.xml`) from GitHub. Nothing about
+  your Mac is sent with it.
 - **No accounts, ads or analytics.** The app is sandboxed. The scene page loads its typeface from Google Fonts.
 
 ## Web page

@@ -48,6 +48,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             note.toolTip = L10n.text("WebGL isn’t available (this happens in some virtual machines, remote sessions and with graphics card problems). The background still follows the color of daylight.")
             menu.addItem(note)
         }
+        if let version = Updater.shared.pendingVersion {
+            // #9: a scheduled check found a new version; Sparkle's window opens from here.
+            menu.addItem(item(L10n.text("Install Screensun \(version)…"), #selector(checkForUpdates)))
+        }
         menu.addItem(.separator())
 
         // Scenes
@@ -145,6 +149,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(L10n.text("Welcome…"), #selector(showWelcome)))
 
         menu.addItem(.separator())
+        if Updater.shared.isAvailable {
+            menu.addItem(item(L10n.text("Check for Updates…"), #selector(checkForUpdates)))
+        }
         menu.addItem(item(L10n.text("Quit Screensun"), #selector(quit), key: "q"))
     }
 
@@ -268,6 +275,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             return
         }
         NSWorkspace.shared.open(saver)
+    }
+
+    @objc private func checkForUpdates() {
+        Updater.shared.checkForUpdates()
     }
 
     @objc private func quit() {

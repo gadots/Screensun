@@ -48,15 +48,36 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           cd mac && xcodegen generate
 
+      # #9: the public half of the update key goes into Info.plist (SUPublicEDKey). Without the secret the
+      # build has automatic updates off; a release can't go out like that, because its users would never
+      # get the next version by themselves.
+      - name: Update key
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          IS_RELEASE: ${{ github.event_name == 'release' }}
+        run: |
+          if [ -n "$SPARKLE_PRIVATE_KEY" ]; then
+            pub=$(node mac/release/sparkle.mjs public-key)
+            echo "SPARKLE_PUBLIC_KEY=$pub" >> "$GITHUB_ENV"
+            echo "::notice title=Updates on::This build checks for updates (public key $pub)."
+          elif [ "$IS_RELEASE" = true ]; then
+            echo "::error title=No update key::Add the SPARKLE_PRIVATE_KEY secret (docs/updates.md), then re-run this workflow. Without it this release could never update itself."
+            exit 1
+          else
+            echo "::notice title=Updates off::No SPARKLE_PRIVATE_KEY secret here, so this build has automatic updates off."
+          fi
+
       - name: Build (ad-hoc signed)
         env:
           VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          # The build number Sparkle compares (#9): it grows with every run of this workflow.
+          BUILD: ${{ github.run_number }}
         run: |
           VERSION=${VERSION#v}
           set -o pipefail
           xcodebuild -project mac/Screensun.xcodeproj -scheme Screensun -configuration Release \
             -derivedDataPath build -destination 'platform=macOS' \
-            ${VERSION:+MARKETING_VERSION=$VERSION} \
+            ${VERSION:+MARKETING_VERSION=$VERSION} CURRENT_PROJECT_VERSION="$BUILD" SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-}" \
             ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD (SUCCEEDED|FAILED)' || true
@@ -86,6 +107,18 @@ jobs:
           done
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon ] \
             || { echo "::error title=No app icon::CFBundleIconName is not AppIcon"; exit 1; }
+          # #9: Sparkle and its installer service, the build number, the feed and the installer entitlement.
+          for f in Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate; do
+            [ -e "$app/$f" ] || { echo "::error title=Missing in bundle::$f"; ls -la "$app/Contents/Frameworks" || true; exit 1; }
+          done
+          plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$app/Contents/Info.plist" 2>/dev/null; }
+          [ "$(plist CFBundleVersion)" = "${{ github.run_number }}" ] || { echo "::error title=Build number::CFBundleVersion is $(plist CFBundleVersion), not ${{ github.run_number }}"; exit 1; }
+          [ "$(plist SUFeedURL)" = "https://github.com/gadots/Screensun/releases/latest/download/appcast.xml" ] || { echo "::error title=Update feed::SUFeedURL is $(plist SUFeedURL)"; exit 1; }
+          [ "$(plist SUEnableInstallerLauncherService)" = true ] || { echo "::error title=Updates::SUEnableInstallerLauncherService is not on"; exit 1; }
+          [ "$(plist SUPublicEDKey)" = "${SPARKLE_PUBLIC_KEY:-}" ] || { echo "::error title=Update key::SUPublicEDKey doesn't match the secret"; exit 1; }
+          codesign -d --entitlements - --xml "$app" 2>&1 | grep -q "app.screensun.Screensun-spki" \
+            || { echo "::error title=Updates::the sandbox exception for Sparkle's installer is missing"; exit 1; }
+          echo "Version $(plist CFBundleShortVersionString) ($(plist CFBundleVersion)), update key: ${SPARKLE_PUBLIC_KEY:-none}"
           codesign -dv --entitlements - "$app" 2>&1 | head -n 20
           # Universal, so the same zip runs on Apple silicon and Intel Macs.
           for bin in "$app/Contents/MacOS/Screensun" "$app/Contents/Resources/Screensun.saver/Contents/MacOS/Screensun"; do
@@ -501,10 +534,173 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # A release only gets the zip once it passed on every Mac above.
+  # #9: an installed version finds a newer one, Sparkle installs it in place, and the new one keeps the
+  # user's settings. A throwaway key and a feed on 127.0.0.1 stand in for the release's own.
+  update:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON((github.event_name == 'release' || github.event.label.name == 'qa-all' || inputs.macs == 'all 3 Macs') && '["macos-15","macos-26","macos-15-intel"]' || '["macos-15"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: Screensun
+
+      - name: An old and a new version, signed with a test key
+        run: |
+          set -e
+          echo "## Update on ${{ matrix.runner }}: $(sw_vers -productName) $(sw_vers -productVersion) ($(uname -m))" >> results.md
+          echo "| Check | Result |" >> results.md
+          echo "|---|---|" >> results.md
+          ditto -x -k Screensun.zip zip
+          SPARKLE_PRIVATE_KEY=$(node mac/release/sparkle.mjs keygen); export SPARKLE_PRIVATE_KEY
+          pub=$(node mac/release/sparkle.mjs public-key)
+          feed=http://127.0.0.1:8765
+          pb=/usr/libexec/PlistBuddy
+          # make APP VERSION BUILD: a copy of the built app with that version, the test key and the local feed.
+          make() {
+            mkdir -p "$(dirname "$1")"; ditto zip/Screensun.app "$1"
+            for plist in "$1/Contents/Info.plist" "$1/Contents/Resources/Screensun.saver/Contents/Info.plist"; do
+              $pb -c "Set :CFBundleShortVersionString $2" -c "Set :CFBundleVersion $3" "$plist"
+            done
+            $pb -c "Set :SUFeedURL $feed/appcast.xml" -c "Set :SUPublicEDKey $pub" "$1/Contents/Info.plist"
+            # Only for this test: plain http to 127.0.0.1 (the real feed is https on github.com).
+            $pb -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$1/Contents/Info.plist"
+            # Changing Info.plist breaks the signature: sign again, ad hoc like the real build.
+            codesign --force --sign - --preserve-metadata=entitlements,flags,runtime "$1/Contents/Resources/Screensun.saver"
+            codesign --force --sign - --preserve-metadata=entitlements,flags,runtime "$1"
+            codesign --verify --deep --strict "$1"
+          }
+          sudo rm -rf /Applications/Screensun.app
+          make /Applications/Screensun.app 8.0.0 800
+          # The new version is packed like a release: the app and the install steps in one zip.
+          make new/package/Screensun.app 8.0.1 801
+          cp mac/install/*.txt new/package/
+          mkdir -p feed
+          ditto -c -k new/package feed/Screensun.zip
+          printf '## Screensun 8.0.1\n\nA test update.\n' > notes.md
+          node mac/release/sparkle.mjs appcast --archive feed/Screensun.zip --url "$feed/Screensun.zip" \
+            --version 8.0.1 --build 801 --notes notes.md > feed/appcast.xml
+          cat feed/appcast.xml
+          (cd feed && nohup python3 -m http.server 8765 --bind 127.0.0.1 > ../server.log 2>&1 &)
+          for i in $(seq 1 20); do curl -fsS "$feed/appcast.xml" >/dev/null 2>&1 && break; sleep 0.5; done
+          curl -fsS "$feed/appcast.xml" >/dev/null
+          echo "| Gatekeeper on this Mac | $(spctl --status 2>&1) |" >> results.md
+
+      - name: Install the old version and choose settings
+        run: |
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          # The first launch makes the app's container; then settings as if the user chose them.
+          open /Applications/Screensun.app --args -hasSeenWelcome YES
+          sleep 12
+          pkill -TERM -x Screensun || true; wait_quit || true
+          prefs="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Preferences/app.screensun.Screensun"
+          defaults write "$prefs" hasSeenWelcome -bool YES
+          defaults write "$prefs" scene -string lluvia
+          defaults write "$prefs" automaticLocation -bool NO
+          lima='{"name":"Lima","latitude":-12.05,"longitude":-77.04,"timeZone":"America/Lima"}'
+          defaults write "$prefs" manualPlace -data "$(printf '%s' "$lima" | xxd -p | tr -d '\n')"
+          # Install without asking, so no one has to press Sparkle's Install button on the runner.
+          defaults write "$prefs" SUAutomaticallyUpdate -bool YES
+          defaults read "$prefs"
+
+      - name: The old version finds the update and installs it
+        run: |
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          mkdir -p "$(dirname "$status")"; : > "$status"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          open /Applications/Screensun.app --args -debugStatusLog YES -debugCheckForUpdates YES
+          for i in $(seq 1 120); do
+            has "ready, installs on quit" && break
+            grep -qE "update stopped|download failed|updates off" "$status" 2>/dev/null && break
+            sleep 1
+          done
+          cat "$status"
+          if has "version 8.0.0 (800)" && has "updates on: http://127.0.0.1:8765/appcast.xml"; then row "Old version 8.0.0 checks the feed" "✅"
+          else row "Old version 8.0.0 checks the feed" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          if has "update found: 8.0.1 (801)"; then row "Finds 8.0.1" "✅"
+          else row "Finds 8.0.1" "❌ $(grep -E 'update|no update' "$status" | tr '\n' ' ')"; fail=1; fi
+          if has "update 801 ready, installs on quit"; then row "Downloads it and checks its signature" "✅"
+          else row "Downloads it and checks its signature" "❌ $(grep -E 'update' "$status" | tr '\n' ' ')"; fail=1; fi
+          screencapture -x before-quit.png || true
+          pkill -TERM -x Screensun || true; wait_quit || true
+          # Sparkle's installer replaces the app once it has quit.
+          for i in $(seq 1 90); do
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' /Applications/Screensun.app/Contents/Info.plist 2>/dev/null)
+            [ "$v" = 801 ] && break; sleep 1
+          done
+          if [ "$v" = 801 ]; then row "Installed in place after quitting" "✅ /Applications/Screensun.app is now build 801"
+          else row "Installed in place after quitting" "❌ still build ${v:-none} after 90 s"; fail=1; fi
+          saver=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Screensun.app/Contents/Resources/Screensun.saver/Contents/Info.plist 2>/dev/null)
+          if [ "$saver" = 8.0.1 ]; then row "The screen saver inside the app is the new one" "✅ 8.0.1"
+          else row "The screen saver inside the app is the new one" "❌ ${saver:-missing}"; fail=1; fi
+          if codesign --verify --deep --strict /Applications/Screensun.app 2>codesign.txt; then row "Installed app's signature" "✅ valid"
+          else row "Installed app's signature" "❌ $(tr '\n' ' ' < codesign.txt)"; fail=1; fi
+          q=$(xattr -p com.apple.quarantine /Applications/Screensun.app 2>/dev/null || true)
+          row "Quarantine flag on the installed app" "${q:+⚠️ $q}${q:-✅ none, so no Gatekeeper step after an update}"
+          pgrep -x Screensun >/dev/null && { row "Relaunched by itself" "running"; pkill -TERM -x Screensun; wait_quit || true; }
+          [ $fail -eq 0 ] || { echo "::error title=Update (${{ matrix.runner }})::see the results table"; exit 1; }
+
+      - name: The new version keeps the settings
+        run: |
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          status="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 60); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          : > "$status"
+          # No -hasSeenWelcome here: the saved setting has to do it.
+          open /Applications/Screensun.app --args -debugStatusLog YES
+          if waitfor "place Lima from the chosen city"; then :; fi
+          sleep 3
+          # Anything macOS put on screen at launch, such as a question about the app's data.
+          swift mac/ci/dialogs.swift > dialogs.txt 2>&1 || true
+          screencapture -x after-update.png || true
+          cat "$status"; cat dialogs.txt
+          if has "version 8.0.1 (801), scene lluvia"; then row "New version runs with the chosen scene" "✅ 8.0.1, scene Rain"
+          else row "New version runs with the chosen scene" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          if has "place Lima from the chosen city"; then row "Keeps the chosen city" "✅ Lima"
+          else row "Keeps the chosen city" "❌ $(grep place "$status" | tr '\n' ' ')"; fail=1; fi
+          n=$(swift mac/ci/welcome.swift)
+          if [ "$n" -eq 0 ]; then row "No welcome window again" "✅"; else row "No welcome window again" "❌ shown"; fail=1; fi
+          if [ -s dialogs.txt ]; then row "Questions from macOS at launch" "⚠️ $(tr '\n' ' ' < dialogs.txt | tr '|' '/')"
+          else row "Questions from macOS at launch" "✅ none"; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          [ $fail -eq 0 ] || { echo "::error title=Settings after the update (${{ matrix.runner }})::see the results table"; exit 1; }
+
+      - name: Results
+        if: always()
+        run: |
+          [ -f results.md ] && cat results.md >> "$GITHUB_STEP_SUMMARY" && cat results.md
+          echo "Sparkle's own log:"
+          log show --last 10m --style compact --predicate 'subsystem == "org.sparkle-project.Sparkle" OR process == "Autoupdate" OR process == "Installer"' 2>/dev/null | tail -n 60 || true
+          cat server.log 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: update-${{ matrix.runner }}
+          path: |
+            before-quit.png
+            after-update.png
+            feed/appcast.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # A release only gets the zip once it passed on every Mac above, and the appcast (#9) only after the zip,
+  # so the installed apps never see a version that isn't there yet.
   attach:
     if: github.event_name == 'release'
-    needs: [build, smoke]
+    needs: [build, smoke, update]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
@@ -519,3 +715,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release edit "$TAG" --title "Screensun ${TAG#v}" --repo "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@v6
+        with:
+          path: source
+      - name: Publish the update (appcast.xml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          NOTES: ${{ github.event.release.body }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -e
+          printf '%s\n' "$NOTES" > notes.md
+          node source/mac/release/sparkle.mjs appcast --archive Screensun.zip \
+            --url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/Screensun.zip" \
+            --version "${TAG#v}" --build "${{ github.run_number }}" --notes notes.md > appcast.xml
+          cat appcast.xml
+          gh release upload "$TAG" appcast.xml --clobber --repo "$GITHUB_REPOSITORY"

@@ -14,6 +14,7 @@ Mac app's Swift code, its `.strings` files or `mac/project.yml`, and on pushes t
 | `weather.test.mjs` | The real-weather prototype (#21, block between the `weather` markers): the Open-Meteo request asks for current clouds, precipitation and weather code with the place rounded to one decimal and no key; bad answers are rejected; more clouds never brighten the sky; rain, snow and fog are fully overcast; the weather shows only in the live light and is dropped after 3 hours |
 
 | `i18n.test.mjs` | The page's text (#19, block between the `i18n` markers): English and Spanish have the same keys and placeholders; every scene, city, weather label and `data-t` key has its text; the app's `?lang=` wins over the browser's languages, and anything else falls back to English; no Spanish is left outside the tables |
+| `sparkle.test.mjs` | Update signing and appcast (#9): a seed gives RFC 8032's public key and signature; an archive's signature verifies with the public key; keys in the wrong format are refused; the appcast has the build, version, minimum macOS, enclosure and escaped notes; the command line never runs without the key |
 | `mac-strings.test.mjs` | The Mac app's text (#19): every `L10n.text("…")` in the Swift code has a Spanish translation in `mac/Shared/es.lproj/Localizable.strings` with the same placeholders; no duplicate or unused keys; scene and city names match the page's; no Spanish is written in the Swift code; the location prompt is English in `mac/project.yml` and Spanish in `InfoPlist.strings` |
 
 Run them locally with `node --test web/tests/*.test.mjs` (Node 20 or later, no install).
@@ -63,6 +64,22 @@ What the runners cannot cover: macOS 13 and 14 (GitHub retired those images), mo
 display changes, sleep and wake, lock and unlock, battery, real Spaces and full-screen apps, Mission Control,
 a real thermal state, and the real screen saver host (`legacyScreenSaver`).
 
+### Updates (#9)
+
+The `update` job runs on the same Macs as `smoke`. It turns the build into an "8.0.0" in `/Applications` and an
+"8.0.1" packed like a release zip, both signed with a throwaway key, and serves an appcast on 127.0.0.1
+(`mac/release/sparkle.mjs`). Results are in the run summary; screenshots in the `update-<runner>` artifacts.
+
+| Check | How | Fails the run |
+|---|---|---|
+| Finds the update | 8.0.0, launched with `-debugCheckForUpdates YES`, logs "update found: 8.0.1 (801)" | Yes |
+| Downloads and verifies it | Sparkle checks the EdDSA signature and logs "ready, installs on quit" (installing without asking is set in the container's preferences, so nobody has to press Install) | Yes |
+| Installs in place | After quitting, `/Applications/Screensun.app` is build 801, its signature is valid, and the screen saver inside it is 8.0.1 | Yes |
+| Keeps the settings | 8.0.1 starts with the scene (Rain) and city (Lima) chosen in 8.0.0 and shows no welcome window | Yes |
+| Quarantine, macOS questions | Whether the installed app has a quarantine flag, and any window macOS shows at the first launch after the update (`mac/ci/dialogs.swift`) | No (reported) |
+
+`web/tests/sparkle.test.mjs` checks the signing against RFC 8032 and the appcast's contents on Linux.
+
 ## Manual, on a real Mac (before each release)
 
 Copy this table into the release's QA issue and fill in one column per Mac. File an issue for every ✗ and link it.
@@ -91,6 +108,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |
+| Update from the previous release: **Check for Updates…** offers this version with its notes; **Install** replaces the app and reopens it; scene, city, lock screen and recent cities are the same; no "Open Anyway" step (#9) | | | | |
 | Language: with macOS in English, the menu, welcome, alerts, screen saver options and location prompt are in English; switch Screensun to Spanish in System Settings › General › Language & Region › Applications and check them again (#19) | | | | |
 | Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
 | Location: allow, deny, and change in System Settings | | | | |

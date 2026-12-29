@@ -86,3 +86,7 @@
 "I couldn’t search. Check your internet connection." = "No pude buscar. Revisá la conexión a internet.";
 "I couldn’t open that city. Try another one." = "No pude abrir esa ciudad. Probá con otra.";
 "I couldn’t find that city’s time zone. Try another one." = "No encontré la zona horaria de esa ciudad. Probá con otra.";
+
+/* Updates (#9) */
+"Check for Updates…" = "Buscar actualizaciones…";
+"Install Screensun %@…" = "Instalar Screensun %@…";

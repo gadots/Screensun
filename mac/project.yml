@@ -8,11 +8,21 @@ options:
   createIntermediateGroups: true
   developmentLanguage: en
 
+packages:
+  # Automatic updates (#9, docs/updates.md).
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.1
+
 settings:
   base:
     SWIFT_VERSION: "5.9"
     MARKETING_VERSION: "1.0.0"
+    # The build number Sparkle compares; CI sets it to the run number of the mac workflow (#9).
     CURRENT_PROJECT_VERSION: "1"
+    # The update key's public half for Info.plist's SUPublicEDKey. Empty here, so a local build has updates
+    # off; CI derives it from the SPARKLE_PRIVATE_KEY secret (docs/updates.md).
+    SPARKLE_PUBLIC_KEY: ""
     CODE_SIGN_STYLE: Automatic
     # Put your Apple Developer Team ID here (or pick the team in Xcode).
     DEVELOPMENT_TEAM: ""
@@ -41,18 +51,30 @@ targets:
         # Spanish versions in Screensun/es.lproj/InfoPlist.strings (#19).
         NSLocationUsageDescription: Screensun uses your approximate location so the light follows the real sun where you are.
         NSLocationWhenInUseUsageDescription: Screensun uses your approximate location so the light follows the real sun where you are.
+        # Sparkle (#9): the latest release's appcast, its signing key, a check once a week without asking
+        # first, and the installer service a sandboxed app needs (docs/updates.md).
+        SUFeedURL: https://github.com/gadots/Screensun/releases/latest/download/appcast.xml
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 604800
+        SUEnableInstallerLauncherService: true
     entitlements:
       path: Screensun/Screensun.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.personal-information.location: true
         com.apple.security.network.client: true
+        # Lets the sandboxed app talk to Sparkle's installer, which replaces the app from outside the sandbox.
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.screensun.Screensun
         PRODUCT_NAME: Screensun
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
+      - package: Sparkle
       - target: ScreensunSaver
         embed: true
         codeSign: true

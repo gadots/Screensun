@@ -15,6 +15,9 @@ Dates are when the version was published. See also the [releases](https://github
   five you chose stay in the Place menu. Only what you type goes to Apple, never your location (#16).
 - Automated tests for the sun math and the scene and city lists, on Linux for every PR (#15, #40).
 - The zip comes with the steps to open Screensun the first time, in English and Spanish (#48).
+- Automatic updates: Screensun checks for a new version once a week, installs it in place and keeps your settings.
+  **Check for Updates…** in the menu checks now. This version has to be installed by hand once; the next ones
+  arrive by themselves (#9).
 
 ### Better
 - The desktop picture is only replaced for the lock screen after you turn that option on, and your own picture
