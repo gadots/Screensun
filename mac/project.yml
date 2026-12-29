@@ -33,6 +33,9 @@ targets:
       path: Screensun/Info.plist
       properties:
         CFBundleDisplayName: Screensun
+        # XcodeGen would write "1.0" and "1"; the build settings set them (CI: tag and run number, #9).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.lifestyle
         NSHumanReadableCopyright: ""
@@ -72,6 +75,8 @@ targets:
       path: Saver/Info.plist
       properties:
         CFBundleDisplayName: Screensun
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es]
         NSPrincipalClass: ScreensunSaverView
