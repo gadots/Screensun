@@ -63,7 +63,10 @@ test("the hero plays a day of the app's own scenes", () => {
 
 test("no analytics or third-party scripts, only the font", () => {
   for (const page of Object.values(pages)) {
-    assert.doesNotMatch(page, /<script[^>]+src=/);
+    // The one script file is the SideQuest Labs strip and footer, served by the hub, which is also gadots'.
+    const hub = '<script src="https://gadots.github.io/shared/sidequest.js" defer></script>';
+    assert.ok(page.includes(hub), "loads the SideQuest Labs strip and footer");
+    assert.doesNotMatch(page.replace(hub, ""), /<script[^>]+src=/);
     const outside = [...page.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)].map(m => new URL(m[1]).host);
     const allowed = new Set(["fonts.googleapis.com", "fonts.gstatic.com", "github.com", "gadots.github.io"]);
     for (const host of outside) assert.ok(allowed.has(host), `unexpected host ${host}`);

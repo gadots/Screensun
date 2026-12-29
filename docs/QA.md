@@ -46,6 +46,7 @@ A release only gets the zip attached when all three pass.
 | Screen saver | `mac/ci/saverhost.swift` loads `Screensun.saver` like the system host, shows it and captures it | Yes |
 | Welcome on first launch | `mac/ci/welcome.swift` finds the welcome window (600 wide); the app log has no location request before it (#7) | Yes |
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
+| Settings window | Relaunch with `--args -debugShowSettings YES`: `mac/ci/settings.swift` finds the window (720 wide), its preview reports how it draws, and the desktop doesn't fall back to the simple scene with the eight previews open (#14) | Yes |
 | Desktop picture on first launch | `mac/ci/wallpaper.swift` before and after launch: the lock screen option is off by default, so the picture must not change (#5) | Yes |
 | Lock screen option | Relaunch with `--args -lockScreen YES`: our picture is set and its JPEG is probed; quitting (SIGTERM) restores the original; after a `kill -9`, the next launch restores it. The JPEG must have the display's own pixels (`mac/ci/screenpixels.swift`), not the live scene's 1.5× (#18) | Yes |
 | Covered desktop | `mac/ci/cover.swift` covers the display like a full-screen app: the app (run with `-debugStatusLog YES`, which writes `status.log` in its container) reports "desktop hidden" and CPU drops; after it closes, "desktop visible". Covering all but the menu bar and Dock (a maximized window) reports "desktop mostly hidden" (#11) | Yes |
@@ -72,6 +73,8 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Install from the release zip, first open, Gatekeeper prompt | | | | |
 | Welcome: all five steps; the location prompt appears only after "Use My Location"; choices show in the menu | | | | |
 | Welcome with keyboard only (Tab, Return, Esc) and with VoiceOver | | | | |
+| Settings (menu › Settings…, ⌘,): every scene shows a moving thumbnail; clicking one shows it big; the time slider, "Now" and "Play the Day" change only the window, never the desktop; "Use This Scene" changes the desktop; closing the window leaves the desktop live; About shows the version and build | | | | |
+| Settings with VoiceOver and keyboard only; Esc and ⌘W close it; opening Screensun again from Finder shows it | | | | |
 | Wallpaper animates on the built-in display | | | | |
 | Two displays: both animate; unplug and replug one | | | | |
 | Change resolution and scaling | | | | |

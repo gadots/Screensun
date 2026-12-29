@@ -8,6 +8,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var restoreWallpapers: () -> Void
         var picturesMayNotRestore: () -> Bool
         var showWelcome: () -> Void
+        var showSettings: () -> Void
         var searchCity: () -> Void
         var drawsSimpleScene: () -> Bool
     }
@@ -143,6 +144,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(item(L10n.text("Install Screen Saver…"), #selector(installScreenSaver)))
         menu.addItem(item(L10n.text("Welcome…"), #selector(showWelcome)))
+        menu.addItem(item(L10n.text("Settings…"), #selector(showSettings), key: ","))
 
         menu.addItem(.separator())
         menu.addItem(item(L10n.text("Quit Screensun"), #selector(quit), key: "q"))
@@ -158,19 +160,24 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func chooseScene(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
+        chooseScene(id: id)
+    }
+
+    /// Also used by the settings window (#14).
+    func chooseScene(id: String) {
         settings.sceneID = id
         // Let the new scene draw before saving it for the lock screen.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: actions.updateLockScreenNow)
     }
 
-    @objc private func chooseAutomaticPlace() {
+    @objc func chooseAutomaticPlace() {
         settings.usesAutomaticLocation = true
         // Choosing it again while macOS denies it is a request to fix that.
         if settings.locationAccess == .denied { openLocationSettings() }
     }
 
     /// System Settings › Privacy & Security › Location Services.
-    @objc private func openLocationSettings() {
+    @objc func openLocationSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
             NSWorkspace.shared.open(url)
         }
@@ -203,7 +210,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleLockScreen() {
-        if settings.updatesLockScreen {
+        setLockScreen(!settings.updatesLockScreen)
+    }
+
+    /// Turning it on asks first, because it replaces the desktop picture (#5). Also used by the settings window.
+    func setLockScreen(_ on: Bool) {
+        guard on != settings.updatesLockScreen else { return }
+        if !on {
             settings.updatesLockScreen = false
             actions.restoreWallpapers()
             return
@@ -243,6 +256,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func showWelcome() {
         actions.showWelcome()
+    }
+
+    @objc private func showSettings() {
+        actions.showSettings()
     }
 
     /// Turn the lock screen option on after the user agreed (in the welcome window).
