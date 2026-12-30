@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var citySearch: CitySearchWindowController?
     private var saverCheck: SaverVersionCheck?
+    private var feedback: FeedbackWindowController?
 
     private var locationExplained = false
     private var notedPlace = ""
@@ -33,7 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             showWelcome: { [weak self] in self?.welcome?.show() },
             showSettings: { [weak self] in self?.settingsWindow?.show() },
             searchCity: { [weak self] in self?.citySearch?.show() },
-            drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false }
+            drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false },
+            sendFeedback: { [weak self] in self?.feedback?.show() }
         ))
 
         welcome = WelcomeWindowController(settings: settings, actions: .init(
@@ -56,8 +58,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openLocationSettings: { [weak self] in self?.menuBar?.openLocationSettings() },
             setLockScreen: { [weak self] on in self?.menuBar?.setLockScreen(on) },
             installScreenSaver: { [weak self] in self?.menuBar?.installScreenSaver() },
-            showWelcome: { [weak self] in self?.welcome?.show() }
+            showWelcome: { [weak self] in self?.welcome?.show() },
+            sendFeedback: { [weak self] in self?.feedback?.show() }
         ))
+        feedback = FeedbackWindowController(settings: settings) { [weak self] in
+            let power = self?.power.state
+            return FeedbackDiagnostics.Facts(drawsSimpleScene: self?.wallpaper.drawsSimpleScene ?? false,
+                                             fps: power?.fps ?? 0, drawing: power?.shouldRender ?? false,
+                                             power: self?.power.reason ?? "?")
+        }
         citySearch = CitySearchWindowController { [weak self] place in self?.menuBar?.useCity(place) }
         // An installed screen saver older than the app's one: offer to replace it (#13).
         saverCheck = SaverVersionCheck(install: { [weak self] in self?.menuBar?.installScreenSaver() })
@@ -111,6 +120,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else if UserDefaults.standard.bool(forKey: "debugShowCitySearch") {
             // `-debugShowCitySearch YES` opens the city search at launch, for the automated tests (#16).
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.citySearch?.show() }
+        } else if UserDefaults.standard.bool(forKey: "debugShowFeedback") {
+            // `-debugShowFeedback YES` opens Send Feedback at launch, for the automated tests (#50).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.feedback?.show() }
         }
     }
 
@@ -144,7 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settings.locationNeedsPermission { line += " (location denied)" }
         guard line != notedPlace else { return }
         notedPlace = line
-        StatusLog.note(line)
+        StatusLog.note(line, mentionsPlace: true)
     }
 
     private func updateLocation() {

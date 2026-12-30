@@ -478,6 +478,60 @@ jobs:
               echo "::error title=City search (${{ matrix.runner }})::$why"; exit 1
             fi
           fi
+      - name: Send feedback
+        run: |
+          # #50: Send Feedback opens a filled-in issue on GitHub that the user submits; the app sends nothing.
+          # Its diagnostics never hold the place, its coordinates, its time zone or the user's name.
+          # It runs after City search, so the city found there (Rosario) is the chosen one when Apple Maps answered.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          current=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Screensun.app/Contents/Info.plist)
+          mkdir -p "$dir"; : > "$status"; rm -f "$dir/feedback.txt" "$dir/feedback-url.txt"
+          open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugShowFeedback YES \
+            -debugTimeZone America/Argentina/Cordoba -debugFeedbackText "The light froze after the Mac woke up."
+          for i in $(seq 1 40); do [ -s "$dir/feedback-url.txt" ] && break; sleep 0.5; done
+          sleep 2; screencapture -x feedback.png || true
+          pkill -TERM -x Screensun || true; wait_quit || true
+          body="$dir/feedback.txt"
+          url=$(cat "$dir/feedback-url.txt" 2>/dev/null || true)
+          place=$(sed -nE 's/^[0-9.]+ place (.*) from (the location|the chosen city|the time zone).*/\1/p' "$status" | head -n 1)
+
+          if grep -q "feedback shown" "$status" && [ -s "$body" ]; then row "Send Feedback window opens" "✅"
+          else row "Send Feedback window opens" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+
+          case "$url" in
+            https://github.com/gadots/Screensun/issues/new\?title=*body=*)
+              if [ ${#url} -le 8000 ]; then row "Opens a filled-in GitHub issue" "✅ ${#url} characters"
+              else row "Opens a filled-in GitHub issue" "❌ link too long: ${#url}"; fail=1; fi ;;
+            *) row "Opens a filled-in GitHub issue" "❌ ${url:-no link}"; fail=1 ;;
+          esac
+
+          why=""
+          for want in "The light froze after the Mac woke up." "### Diagnostics" "Screensun $current (build" "macOS " "Renderer: " "Last log lines:"; do
+            grep -qF "$want" "$body" 2>/dev/null || why="$why missing \"$want\";"
+          done
+          grep -qE '^  [0-9]{2}:[0-9]{2}:[0-9]{2} ' "$body" 2>/dev/null || why="$why no log lines;"
+          if [ -z "$why" ]; then row "Report has the note and the diagnostics" "✅"
+          else row "Report has the note and the diagnostics" "❌$why"; fail=1; fi
+
+          # Never the place, its coordinates, its time zone or the user's name.
+          leaks=""
+          for word in "$place" "${place%%,*}" Rosario Córdoba Cordoba "Buenos Aires" Buenos_Aires "America/" "$(id -F)" "$(whoami)" "$HOME"; do
+            [ ${#word} -ge 3 ] || continue
+            grep -qiF -- "$word" "$body" 2>/dev/null && leaks="$leaks \"$word\""
+          done
+          grep -qE -- '-?[0-9]{1,3}\.[0-9]{3,}' "$body" 2>/dev/null && leaks="$leaks coordinates"
+          if [ -z "$leaks" ]; then row "No place, coordinates or name in the report" "✅ checked for ${place:-the place}, the time zone and the user's name"
+          else row "No place, coordinates or name in the report" "❌ found:$leaks"; fail=1; fi
+
+          if grep -q "feedback opened on GitHub" "$status"; then row "Nothing opened or sent without the user" "❌"; fail=1
+          else row "Nothing opened or sent without the user" "✅"; fi
+          rm -f "$dir/feedback.txt" "$dir/feedback-url.txt"
+          [ $fail -eq 0 ] || { echo "::error title=Send feedback (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Languages
         run: |
           # #19: the app follows the Mac's language, English or Spanish, and both bundles carry the Spanish text.
@@ -647,6 +701,7 @@ jobs:
             update-notice.png
             settings.png
             citysearch.png
+            feedback.png
             saver.png
             saver-update.png
             simple.png

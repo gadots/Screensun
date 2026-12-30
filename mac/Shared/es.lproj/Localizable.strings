@@ -118,6 +118,24 @@
 "Release Notes" = "Notas de la versión";
 "Send Feedback" = "Enviar comentarios";
 
+/* Send Feedback (#50) */
+"Send Feedback…" = "Enviar comentarios…";
+"Kind of feedback" = "Tipo de comentario";
+"Something’s wrong" = "Algo anda mal";
+"An idea" = "Una idea";
+"I like it" = "Me gusta";
+"What happened, and what did you expect?" = "¿Qué pasó y qué esperabas?";
+"What would you like Screensun to do?" = "¿Qué te gustaría que hiciera Screensun?";
+"What do you like about it?" = "¿Qué es lo que te gusta?";
+"Attach diagnostics" = "Adjuntar datos técnicos";
+"See what’s attached" = "Ver qué se adjunta";
+"This opens a new issue on GitHub with your text, where you can read and change it before you submit it. Screensun sends nothing by itself. Issues on GitHub are public, and you need a free GitHub account to submit one." = "Esto abre un issue nuevo en GitHub con tu texto, donde podés leerlo y cambiarlo antes de enviarlo. Screensun no envía nada por su cuenta. Los issues de GitHub son públicos, y para enviar uno necesitás una cuenta gratuita de GitHub.";
+"Copy Text" = "Copiar el texto";
+"Open on GitHub" = "Abrir en GitHub";
+"Your text is too long for the link, so the whole of it is on the clipboard. Paste it into the issue." = "Tu texto es demasiado largo para el enlace, así que está completo en el portapapeles. Pegalo en el issue.";
+"The issue is open in your browser. Read it and submit it there." = "El issue está abierto en tu navegador. Leelo y envialo desde ahí.";
+"Copied. You can paste it into a new issue at github.com/gadots/Screensun/issues." = "Copiado. Podés pegarlo en un issue nuevo en github.com/gadots/Screensun/issues.";
+
 /* Updates (#9) */
 "Check for Updates…" = "Buscar actualizaciones…";
 "Download Screensun %@…" = "Descargar Screensun %@…";

@@ -11,6 +11,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var showSettings: () -> Void
         var searchCity: () -> Void
         var drawsSimpleScene: () -> Bool
+        /// Opens Send Feedback (#50).
+        var sendFeedback: () -> Void
     }
 
     private let settings: Settings
@@ -151,6 +153,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(L10n.text("Settings…"), #selector(showSettings), key: ","))
 
         menu.addItem(.separator())
+        menu.addItem(item(L10n.text("Send Feedback…"), #selector(sendFeedback)))
         menu.addItem(item(L10n.text("Check for Updates…"), #selector(checkForUpdates)))
         menu.addItem(item(L10n.text("Quit Screensun"), #selector(quit), key: "q"))
     }
@@ -290,6 +293,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             return
         }
         NSWorkspace.shared.open(saver)
+    }
+
+    @objc private func sendFeedback() {
+        actions.sendFeedback()
     }
 
     @objc private func checkForUpdates() {
