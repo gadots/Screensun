@@ -55,6 +55,7 @@ A release only gets the zip attached when all three pass.
 | Denied location | Relaunch with `--args -debugLocationAccess denied -debugTimeZone America/Argentina/Cordoba`: the light follows Buenos Aires and the app logs that location is denied; then a `location-access` file says `allowed` and `open` brings the app back: it uses the faked location (Córdoba) without a restart (#12) | Yes |
 | Languages | The Spanish `.strings` files are in the app and in the screen saver; launched with `--args -AppleLanguages "(en)"` the app logs "Quit Screensun", and with `"(es)"` it logs "Salir de Screensun" (#19) | Yes |
 | City search | Relaunch with `--args -debugShowCitySearch YES -debugCitySearchQuery Rosario`: the first Apple Maps result is picked, its time zone is an Argentine one, the light follows it ("from the chosen city") and it's saved in the recent cities. Runs after the place checks, because it leaves Rosario chosen. If the runner can't reach Apple Maps it's reported, not failed (#16) | Yes |
+| New version notice | A `latest-release.json` file next to `status.log` stands in for GitHub, with `-debugCheckForUpdates YES`: a newer release with `Screensun.zip` is announced once (a notice that doesn't block quitting) and stays in the menu; the same version, or a newer one without its zip yet, is not (#9) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 
 The Intel runner has no WebGL, so there the app draws its simple scene (a still picture lit for the time of
@@ -94,6 +95,7 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Fast user switching | | | | |
 | Battery vs. power adapter, Low Power Mode (frame rate drops) | | | | |
 | Every menu item; Launch at Login after a restart | | | | |
+| Updates: **Check for Updates…** says "up to date" on the newest release; on an older one it shows the notice, and **Open Download Page** opens the release; after replacing the app, scene, city, lock screen and recent cities are the same (#9) |  |  |  |  |
 | Language: with macOS in English, the menu, welcome, alerts, screen saver options and location prompt are in English; switch Screensun to Spanish in System Settings › General › Language & Region › Applications and check them again (#19) | | | | |
 | Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
 | Location: allow, deny, and change in System Settings | | | | |

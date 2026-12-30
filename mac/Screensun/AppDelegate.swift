@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Which language the menus use, with one translated item, so the tests can see it (#19).
         StatusLog.note("language \(L10n.language): \(L10n.text("Quit Screensun"))")
+        // Says when a newer version is out (#9).
+        Updater.shared.start()
         wallpaper.start()
 
         menuBar = MenuBarController(settings: settings, actions: .init(

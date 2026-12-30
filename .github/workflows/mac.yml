@@ -29,7 +29,9 @@ jobs:
   build:
     # On a PR, only the "qa" and "qa-all" labels start a run; any other label does nothing.
     if: github.event_name != 'pull_request' || github.event.label.name == 'qa' || github.event.label.name == 'qa-all'
-    runs-on: macos-15
+    # The universal build runs on the Intel pool: in December 2026 GitHub's Apple silicon Macs were often
+    # too busy, and a job left waiting is dropped after about 20 minutes. The tests still run on both kinds.
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
@@ -51,12 +53,14 @@ jobs:
       - name: Build (ad-hoc signed)
         env:
           VERSION: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          # The build number grows with every run of this workflow (#9).
+          BUILD: ${{ github.run_number }}
         run: |
           VERSION=${VERSION#v}
           set -o pipefail
           xcodebuild -project mac/Screensun.xcodeproj -scheme Screensun -configuration Release \
             -derivedDataPath build -destination 'platform=macOS' \
-            ${VERSION:+MARKETING_VERSION=$VERSION} \
+            ${VERSION:+MARKETING_VERSION=$VERSION} CURRENT_PROJECT_VERSION="$BUILD" \
             ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build 2>&1 | tee build.log | grep -E '(error|warning):|BUILD (SUCCEEDED|FAILED)' || true
@@ -86,6 +90,16 @@ jobs:
           done
           [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon ] \
             || { echo "::error title=No app icon::CFBundleIconName is not AppIcon"; exit 1; }
+          # The version and build number reach both bundles (#9: the update notice compares the version).
+          want_version=${{ github.event_name == 'release' && github.event.release.tag_name || '1.0.0' }}
+          want_version=${want_version#[vV]}
+          for plist in "$app/Contents/Info.plist" "$app/Contents/Resources/Screensun.saver/Contents/Info.plist"; do
+            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+            b=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+            echo "${plist#$app/}: $v ($b)"
+            [ "$v" = "$want_version" ] && [ "$b" = "${{ github.run_number }}" ] \
+              || { echo "::error title=Version::${plist#$app/} says $v ($b), not $want_version (${{ github.run_number }})"; exit 1; }
+          done
           codesign -dv --entitlements - "$app" 2>&1 | head -n 20
           # Universal, so the same zip runs on Apple silicon and Intel Macs.
           for bin in "$app/Contents/MacOS/Screensun" "$app/Contents/Resources/Screensun.saver/Contents/MacOS/Screensun"; do
@@ -492,6 +506,51 @@ jobs:
           done
           if [ $fail -ne 0 ]; then echo "::error title=Languages (${{ matrix.runner }})::see the results table"; exit 1; fi
 
+      - name: New version notice
+        run: |
+          # #9: a newer release with its zip is announced once and offered in the menu; the same version,
+          # or a newer one whose zip isn't attached yet, is not. A latest-release.json file next to status.log
+          # stands in for GitHub's answer.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          current=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Screensun.app/Contents/Info.plist)
+          release() { # release TAG ASSET
+            printf '{"tag_name":"%s","html_url":"https://github.com/gadots/Screensun/releases/tag/%s","draft":false,"prerelease":false,"assets":[{"name":"%s"}]}\n' "$1" "$1" "$2" > "$dir/latest-release.json"
+          }
+          launch() { : > "$status"; open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES -debugCheckForUpdates YES; }
+          mkdir -p "$dir"
+
+          release v99.0.0 Screensun.zip; launch
+          if waitfor "notice shown: Screensun 99.0.0 is available" && has "update available: 99.0.0"; then
+            sleep 2; screencapture -x update-notice.png || true
+            row "Newer release: announced, and in the menu" "✅ 99.0.0 (this build is $current)"
+          else row "Newer release: announced, and in the menu" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          # The notice doesn't block quitting (SIGTERM is a normal quit).
+          pkill -TERM -x Screensun || true
+          if wait_quit; then row "Quits with the notice open" "✅"; else row "Quits with the notice open" "❌ still running"; pkill -KILL -x Screensun; fail=1; fi
+
+          launch
+          if waitfor "update available: 99.0.0" && ! has "notice shown"; then row "Same newer release again: no second notice" "✅"
+          else row "Same newer release again: no second notice" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+
+          release "v$current" Screensun.zip; launch
+          if waitfor "up to date: $current"; then row "Same version: no notice" "✅"
+          else row "Same version: no notice" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+
+          release v99.1.0 Other.zip; launch
+          if waitfor "latest without a zip yet"; then row "Newer release without its zip yet: not offered" "✅"
+          else row "Newer release without its zip yet: not offered" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          rm -f "$dir/latest-release.json"
+          [ $fail -eq 0 ] || { echo "::error title=New version notice (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -519,6 +578,7 @@ jobs:
             desktop.png
             lockscreen.jpg
             welcome.png
+            update-notice.png
             settings.png
             citysearch.png
             saver.png
