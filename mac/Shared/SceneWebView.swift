@@ -85,6 +85,18 @@ final class SceneWebView: WKWebView, WKNavigationDelegate, WKScriptMessageHandle
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// Stops the page and takes the view off screen, so WebKit can end its web process. The view is done after this.
+    func close() {
+        stopLoading()
+        navigationDelegate = nil
+        onRendererChange = nil
+        onTimeChange = nil
+        pendingScripts.removeAll()
+        isLoaded = false
+        configuration.userContentController.removeScriptMessageHandler(forName: "screensun")
+        removeFromSuperview()
+    }
+
     // The scene is decoration: never take clicks or keyboard focus.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override var acceptsFirstResponder: Bool { false }
