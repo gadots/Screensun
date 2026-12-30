@@ -67,6 +67,11 @@ func webProcesses() -> (count: Int, mb: Double) {
     return (count, kb / 1024)
 }
 
+final class WeakRef {
+    weak var object: NSView?
+    init(_ object: NSView?) { self.object = object }
+}
+
 /// The saver's page is a WKWebView inside its view.
 func hasPage(_ view: NSView) -> Bool { view.subviews.contains { $0 is WKWebView } }
 
@@ -86,24 +91,34 @@ case "cycles":
     let before = webProcesses()
     var after5: (count: Int, mb: Double, own: Double) = (0, 0, 0)
     var problems: [String] = []
+    var pages: [WeakRef] = []   // each start's page, to see that it's freed and not only hidden
     for i in 1...n {
-        guard let view = cls.init(frame: NSRect(origin: .zero, size: screen.size), isPreview: false) else {
-            print("FAIL: init(frame:isPreview:) returned nil at start \(i)"); exit(1)
+        // The system host runs an app event loop, which empties the autorelease pool after each event;
+        // this tool's own loop doesn't, so do it here or nothing autoreleased is ever freed.
+        autoreleasepool {
+            guard let view = cls.init(frame: NSRect(origin: .zero, size: screen.size), isPreview: false) else {
+                print("FAIL: init(frame:isPreview:) returned nil at start \(i)"); exit(1)
+            }
+            let window = makeWindow(view, frame: screen)
+            view.startAnimation()
+            wait(i == 1 ? 6 : 1.2)   // let the page load and draw (the first start loads WebKit)
+            if i == 1 && !hasPage(view) { problems.append("no page while the saver runs") }
+            pages.append(WeakRef(view.subviews.first { $0 is WKWebView }))
+            postWillStop()
+            wait(0.6)
+            if hasPage(view) { problems.append("start \(i): the page is still there after \"will stop\"") }
+            window.orderOut(nil)
+            window.contentView = nil
+            window.close()
+            kept.append(view)
         }
-        let window = makeWindow(view, frame: screen)
-        view.startAnimation()
-        wait(i == 1 ? 6 : 1.2)   // let the page load and draw (the first start loads WebKit)
-        if i == 1 && !hasPage(view) { problems.append("no page while the saver runs") }
-        postWillStop()
-        wait(0.6)
-        if hasPage(view) { problems.append("start \(i): the page is still there after \"will stop\"") }
-        window.orderOut(nil)
-        window.contentView = nil
-        kept.append(view)
         if i == 5 { wait(2); let w = webProcesses(); after5 = (w.count, w.mb, footprintMB()) }
     }
     wait(3)
     let end = webProcesses(), own = footprintMB()
+    let alive = pages.filter { $0.object != nil }.count
+    print("pages still in memory after \"will stop\": \(alive) of \(pages.count)")
+    if alive > 1 { problems.append("\(alive) pages were hidden but not freed") }
     print("web processes: \(before.count) before, \(after5.count) after 5 starts, \(end.count) after \(n)")
     print(String(format: "web process memory: %.0f MB after 5 starts, %.0f MB after %d", after5.mb, end.mb, n))
     print(String(format: "host memory: %.0f MB after 5 starts, %.0f MB after %d", after5.own, own, n))
