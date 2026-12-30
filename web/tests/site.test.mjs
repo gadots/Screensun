@@ -153,3 +153,31 @@ test("the page's claims match the app", () => {
     for (const v of Object.values(s)) if (typeof v === "string")
       assert.doesNotMatch(v, /before the launch|antes del lanzamiento|we'll|vamos a/i, v);
 });
+
+test("the install guide and the disk image agree (#55)", () => {
+  // Both macOS versions start with the disk image, and keep the zip for releases that only have it.
+  for (const k of ["steps15", "steps13"]) for (const lang of ["en", "es"]) {
+    const first = JSON.stringify(GUIDE[lang][k][0]);
+    assert.ok(first.includes("Screensun.dmg"), `${lang}.${k} starts with the disk image`);
+    assert.ok(first.includes("Screensun.zip"), `${lang}.${k} still says what to do with a zip`);
+  }
+  // The disk image's window puts the icons where its background expects them.
+  const settings = read("mac/dmg/settings.py"), drawing = read("mac/dmg/make_background.py");
+  const at = name => settings.match(new RegExp(`"${name}": \\((\\d+), (\\d+)\\)`)).slice(1).map(Number);
+  const [appX, appY] = drawing.match(/APP, APPS = \((\d+), (\d+)\), \((\d+), (\d+)\)/).slice(1).map(Number);
+  const appsX = Number(drawing.match(/APP, APPS = \(\d+, \d+\), \((\d+),/)[1]);
+  const notesY = Number(drawing.match(/^NOTES_Y = (\d+)/m)[1]);
+  assert.deepEqual(at("Screensun.app"), [appX, appY]);
+  assert.deepEqual(at("Applications"), [appsX, appY]);
+  assert.equal(at("How to open Screensun.txt")[1], notesY);
+  assert.equal(at("Cómo abrir Screensun.txt")[1], notesY);
+  const [w, h] = drawing.match(/^W, H = (\d+), (\d+)/m).slice(1).map(Number);
+  assert.match(settings, new RegExp(`window_rect = \\(\\(\\d+, \\d+\\), \\(${w}, ${h}\\)\\)`));
+  const png = readFileSync(root + "mac/dmg/background.png");
+  assert.equal(png.readUInt32BE(16), w);
+  assert.equal(png.readUInt32BE(20), h);
+  const png2 = readFileSync(root + "mac/dmg/background@2x.png");
+  assert.equal(png2.readUInt32BE(16), 2 * w);
+  // The mounted image keeps the notes the release workflow copies in.
+  for (const f of ["How to open Screensun.txt", "Cómo abrir Screensun.txt"]) assert.ok(settings.includes(f), f);
+});

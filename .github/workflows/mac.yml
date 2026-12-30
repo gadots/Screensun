@@ -3,7 +3,7 @@ name: mac
 # The Mac jobs use paid macOS minutes, so they run only when asked (#36):
 # - on a PR, add the label "qa" (one Mac) or "qa-all" (all three Macs); remove and add it again to re-run;
 # - Actions > mac > Run workflow, on any branch, with one Mac or all three;
-# - a published release always runs on all three Macs before the zip is attached.
+# - a published release always runs on all three Macs before the disk image and the zip are attached.
 on:
   pull_request:
     types: [labeled]
@@ -117,10 +117,47 @@ jobs:
           ditto -c -k package Screensun.zip
           unzip -l Screensun.zip | grep -E 'Screensun.app/$|How to open Screensun.txt|Cómo abrir Screensun.txt'
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Disk image
+        run: |
+          # #55: Screensun.dmg opens a window with the app, a link to Applications and the two "How to open" notes,
+          # over a background that says to drag the app across (mac/dmg). dmgbuild writes the window's layout
+          # itself, so no Finder scripting is needed on these headless Macs. The zip stays: the update notice (#9)
+          # looks for it.
+          python -m pip install --disable-pip-version-check -q dmgbuild==2.0.0
+          dmgbuild -s mac/dmg/settings.py -D app=package/Screensun.app -D notes=package Screensun Screensun.dmg
+          hdiutil verify Screensun.dmg
+          mnt=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -noverify -mountpoint "$mnt" Screensun.dmg >/dev/null
+          ls -la "$mnt"
+          ok=1
+          for f in Screensun.app/Contents/MacOS/Screensun "How to open Screensun.txt" "Cómo abrir Screensun.txt" .background.tiff .DS_Store .VolumeIcon.icns; do
+            [ -e "$mnt/$f" ] || { echo "::error title=Missing in the disk image::$f"; ok=0; }
+          done
+          [ "$(readlink "$mnt/Applications")" = /Applications ] \
+            || { echo "::error title=Disk image::Applications is not a link to /Applications"; ok=0; }
+          # The app in the disk image is the very app in the zip, signature included.
+          diff -r package/Screensun.app "$mnt/Screensun.app" >/dev/null \
+            || { echo "::error title=Disk image::its Screensun.app differs from the zip's"; ok=0; }
+          codesign --verify --deep --strict "$mnt/Screensun.app" \
+            || { echo "::error title=Disk image::the app's signature doesn't verify"; ok=0; }
+          hdiutil detach "$mnt" >/dev/null || hdiutil detach -force "$mnt" >/dev/null
+          [ $ok -eq 1 ]
+          ls -la Screensun.zip Screensun.dmg
+
       - uses: actions/upload-artifact@v6
         with:
           name: Screensun
           path: Screensun.zip
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Screensun-dmg
+          path: Screensun.dmg
           retention-days: 30
 
       - uses: actions/upload-artifact@v6
@@ -564,6 +601,35 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/download-artifact@v7
+        with:
+          name: Screensun-dmg
+
+      - name: Disk image opens with a double-click
+        run: |
+          # #55: open the disk image the way a downloaded one is opened, with the quarantine mark a browser adds,
+          # and check that its window comes up on this macOS. The picture of the window is in the qa-… artifact.
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" Screensun.dmg
+          open Screensun.dmg
+          vol=""
+          for _ in $(seq 1 45); do
+            vol=$(hdiutil info | awk -F'\t' '/\/Volumes\/Screensun/ {print $NF}' | head -n 1)
+            [ -n "$vol" ] && [ -d "$vol/Screensun.app" ] && break
+            sleep 1
+          done
+          if [ -z "$vol" ] || [ ! -d "$vol/Screensun.app" ]; then
+            echo "| Disk image opens | ❌ not mounted after 45 s |" >> results.md
+            echo "::error title=Disk image (${{ matrix.runner }})::Screensun.dmg did not open"
+            exit 1
+          fi
+          open "$vol"
+          sleep 6
+          screencapture -x dmg-window.png || true
+          items=$(ls "$vol" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+          echo "| Disk image opens | ✅ $vol: ${items} |" >> results.md
+          osascript -e 'tell application "Finder" to close every window' >/dev/null 2>&1 || true
+          hdiutil detach "$vol" >/dev/null || hdiutil detach -force "$vol" >/dev/null || true
+
       - name: Results
         if: always()
         run: |
@@ -582,12 +648,13 @@ jobs:
             settings.png
             citysearch.png
             saver.png
+            dmg-window.png
             simple.png
             simple-lockscreen.jpg
           if-no-files-found: ignore
           retention-days: 7
 
-  # A release only gets the zip once it passed on every Mac above.
+  # A release only gets the disk image and the zip once they passed on every Mac above.
   attach:
     if: github.event_name == 'release'
     needs: [build, smoke]
@@ -596,10 +663,17 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: Screensun
+      - uses: actions/download-artifact@v7
+        with:
+          name: Screensun-dmg
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"
+        # The disk image first: the update notice (#9) offers a release as soon as its zip is there, so by then
+        # both downloads are on the release page.
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" Screensun.dmg --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "${{ github.event.release.tag_name }}" Screensun.zip --clobber --repo "$GITHUB_REPOSITORY"
       - name: Title the release "Screensun X.Y.Z"
         env:
           GH_TOKEN: ${{ github.token }}

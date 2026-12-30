@@ -12,6 +12,9 @@ the web page, and replace the app. From 1.2.0 on, Screensun tells you when the n
 - Screensun tells you when a new version is out: once a week it looks at GitHub, and if there's a newer release
   it says so once and adds **Download Screensun X…** to the menu, which opens the release page.
   **Check for Updates…** in the menu looks right away. Replacing the app keeps your settings (#9).
+- Each release has a disk image, `Screensun.dmg`: open it and drag Screensun onto the Applications folder, no
+  unzipping. The zip is still there. macOS still asks for the one-time step in System Settings, because the app
+  isn't notarized yet (#55).
 
 ### Fixed
 - The app and the screen saver show their real version and build number (Finder and Settings › About said

@@ -11,10 +11,11 @@ The app is built and tested on GitHub Actions Macs (`.github/workflows/mac.yml`)
 `qa` label (one Mac) or `qa-all` (all three) on a PR, with **Actions › mac › Run workflow**, and always when a
 release is published. See [`docs/QA.md`](../docs/QA.md).
 
-1. On GitHub: **Releases** › the newest release with a zip › download `Screensun.zip`.
+1. On GitHub: **Releases** › the newest release › download `Screensun.dmg` (or `Screensun.zip`, the same app).
    For a test build of a PR or branch: **Actions › mac › the run** › the **Screensun** artifact (you need to be
    signed in to GitHub; it's a zip inside a zip).
-2. Unzip it and move `Screensun.app` to **Applications**.
+2. Open the disk image and drag Screensun onto the **Applications** folder in its window (or unzip the zip and
+   move `Screensun.app` to **Applications**).
 3. The app is signed ad hoc and not notarized, so macOS blocks it the first time. On macOS 15 and later, open it
    once, close the warning, then go to **System Settings › Privacy & Security › Open Anyway**. On macOS 13 and
    14, right-click › **Open** and confirm. Or, in Terminal:
@@ -23,8 +24,8 @@ release is published. See [`docs/QA.md`](../docs/QA.md).
    bar. From there you choose the scene and the place and install the screen saver.
 
 To publish a new version: **Releases › Draft a new release**, create a `vX.Y.Z` tag on `main` and publish it. The
-workflow builds that version (with that number), tests it on the three Macs and attaches `Screensun.zip` to the
-release, in about 10 minutes plus the time waiting for GitHub's Macs. The release notes are grouped by label with
+workflow builds that version (with that number), tests it on the three Macs and attaches `Screensun.dmg` and
+`Screensun.zip` to the release, in about 10 minutes plus the time waiting for GitHub's Macs. The release notes are grouped by label with
 `.github/release.yml`, and the release title becomes "Screensun X.Y.Z".
 
 The workflow tests the app on three GitHub Macs (Apple silicon with macOS 15 and 26, and Intel with macOS 15):
@@ -32,7 +33,13 @@ that it launches and stays open, that there's a wallpaper window on each display
 desktop picture on launch, that the lock screen option sets its picture and puts yours back on quit (also after a
 forced quit), that the welcome window shows only the first time and doesn't ask for location before it, that the
 screen saver loads, and how much CPU and memory it uses. The results are in the run summary and the screenshots in
-the **qa-…** artifacts. A release only gets the zip if it passed on all three. What needs a real Mac is in
+the **qa-…** artifacts. A release only gets the disk image and the zip if they passed on all three.
+
+The disk image (#55) is built with [dmgbuild](https://github.com/dmgbuild/dmgbuild) from `mac/dmg/settings.py`:
+the app, a link to Applications and the two "How to open" notes, over `mac/dmg/background.png` (redraw it with
+`python3 mac/dmg/make_background.py` if the text or the positions change). The workflow checks that it mounts,
+holds the same app as the zip and opens with a double-click on each Mac, with a picture of its window in the
+**qa-…** artifacts. The app inside is still signed ad hoc, so the first-open step in System Settings stays. What needs a real Mac is in
 [`docs/QA.md`](../docs/QA.md).
 
 ## Build on your Mac
