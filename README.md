@@ -37,14 +37,11 @@ place, pause the animation, turn on the lock screen picture, open Screensun at l
 
 ## Download and install
 
-> **The download is older than this README.** Version 1.0.0 (December 12, 2026) is the newest release with an app
-> to download. It has the live wallpaper, the lock screen picture and the screen saver, in Spanish only, and its
-> lock screen option starts turned on, so it replaces your desktop picture right away (turn off
-> "Usar en la pantalla de bloqueo" in the menu to get yours back). Everything under **Unreleased** in
-> [`CHANGELOG.md`](CHANGELOG.md) comes with the next release. To try it today, [build it from source](#build-from-source).
+Each release lists what changed in [`CHANGELOG.md`](CHANGELOG.md). Anything under **Unreleased** there comes
+with the next release; to try it today, [build it from source](#build-from-source).
 
 1. Open the [Releases page](https://github.com/gadots/Screensun/releases) and download `Screensun.zip` from the
-   newest release that has it.
+   newest release (under **Assets**).
 2. Unzip it and move `Screensun.app` to your **Applications** folder.
 3. Open it once. Screensun isn't notarized by Apple (there's no Apple Developer account behind it yet, see
    [#4](https://github.com/gadots/Screensun/issues/4)), so macOS blocks it the first time:

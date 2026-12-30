@@ -3,7 +3,10 @@
 What changed in each Screensun version for Mac. The newest is first.
 Dates are when the version was published. See also the [releases](https://github.com/gadots/Screensun/releases).
 
-## Unreleased
+## 1.2.0 (2026-12-30)
+
+Screensun 1.1.0 can't tell you about new versions yet, so download 1.2.0 by hand once, from the release page or
+the web page, and replace the app. From 1.2.0 on, Screensun tells you when the next one is out.
 
 ### New
 - Screensun tells you when a new version is out: once a week it looks at GitHub, and if there's a newer release
