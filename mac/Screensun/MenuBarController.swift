@@ -9,6 +9,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         var picturesMayNotRestore: () -> Bool
         var showWelcome: () -> Void
         var showSettings: () -> Void
+        var showWhatsNew: () -> Void
         var searchCity: () -> Void
         var drawsSimpleScene: () -> Bool
         /// Opens Send Feedback (#50).
@@ -153,6 +154,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(item(L10n.text("Settings…"), #selector(showSettings), key: ","))
 
         menu.addItem(.separator())
+        menu.addItem(item(L10n.text("What’s New in Screensun…"), #selector(showWhatsNew)))
         menu.addItem(item(L10n.text("Send Feedback…"), #selector(sendFeedback)))
         menu.addItem(item(L10n.text("Check for Updates…"), #selector(checkForUpdates)))
         menu.addItem(item(L10n.text("Quit Screensun"), #selector(quit), key: "q"))
@@ -293,6 +295,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             return
         }
         NSWorkspace.shared.open(saver)
+    }
+
+    @objc private func showWhatsNew() {
+        actions.showWhatsNew()
     }
 
     @objc private func sendFeedback() {

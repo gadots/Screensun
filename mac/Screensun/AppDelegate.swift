@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var welcome: WelcomeWindowController?
     private var settingsWindow: SettingsWindowController?
     private var citySearch: CitySearchWindowController?
+    private var whatsNew: WhatsNewController?
     private var saverCheck: SaverVersionCheck?
     private var feedback: FeedbackWindowController?
 
@@ -33,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             picturesMayNotRestore: { [weak self] in self?.lockScreen.currentPicturesMayNotRestore() ?? false },
             showWelcome: { [weak self] in self?.welcome?.show() },
             showSettings: { [weak self] in self?.settingsWindow?.show() },
+            showWhatsNew: { [weak self] in self?.whatsNew?.showCurrent() },
             searchCity: { [weak self] in self?.citySearch?.show() },
             drawsSimpleScene: { [weak self] in self?.wallpaper.drawsSimpleScene ?? false },
             sendFeedback: { [weak self] in self?.feedback?.show() }
@@ -68,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                              power: self?.power.reason ?? "?")
         }
         citySearch = CitySearchWindowController { [weak self] place in self?.menuBar?.useCity(place) }
+        whatsNew = WhatsNewController()
         // An installed screen saver older than the app's one: offer to replace it (#13).
         saverCheck = SaverVersionCheck(install: { [weak self] in self?.menuBar?.installScreenSaver() })
         saverCheck?.start()
@@ -111,7 +114,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.settingsChanged()
         }
 
-        if !settings.hasSeenWelcome {
+        // What changed since the version this Mac had (#49). It only remembers the version on a first launch.
+        let firstLaunch = !settings.hasSeenWelcome
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.whatsNew?.showIfUpdated(firstLaunch: firstLaunch) }
+
+        if firstLaunch {
             // Let the wallpaper windows appear first.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.welcome?.show() }
         } else if UserDefaults.standard.bool(forKey: "debugShowSettings") {

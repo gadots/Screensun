@@ -101,3 +101,19 @@ test("the location prompt is in English, with its Spanish version", () => {
   assert.match(project, /developmentLanguage: en/);
   assert.equal((project.match(/CFBundleLocalizations: \[en, es\]/g) || []).length, 2, "app and screen saver");
 });
+
+test("the What's new notes have both languages and cover the newest version in the changelog (#49)", () => {
+  const { versions } = JSON.parse(read("mac/Screensun/whats-new.json"));
+  assert.ok(Array.isArray(versions) && versions.length >= 1);
+  const seen = new Set();
+  for (const v of versions) {
+    assert.match(v.version, /^\d+\.\d+\.\d+$/, v.version);
+    assert.ok(!seen.has(v.version), `duplicate version ${v.version}`); seen.add(v.version);
+    assert.ok(v.en.length >= 1 && v.en.length <= 6, `${v.version}: 1 to 6 lines`);
+    assert.equal(v.es.length, v.en.length, `${v.version}: same number of lines in English and Spanish`);
+    for (const line of [...v.en, ...v.es]) assert.ok(line.trim() && line.length <= 220, `${v.version}: ${line}`);
+    assert.notDeepEqual(v.es, v.en, `${v.version}: the Spanish lines are translated`);
+  }
+  const newest = read("CHANGELOG.md").match(/^## (\d+\.\d+\.\d+)/m)[1];
+  assert.ok(seen.has(newest), `whats-new.json has no notes for ${newest}, the newest version in CHANGELOG.md`);
+});
