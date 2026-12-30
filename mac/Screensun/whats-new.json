@@ -1,0 +1,18 @@
+{
+  "_about": "What's new window (#49): a few short lines per version, in English and Spanish, shown once after the app is updated to that version. Keep the newest version first and add an entry for every release that has news; mac-strings.test.mjs checks that the newest CHANGELOG version is here.",
+  "versions": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Screensun now tells you when a new version is out, and Check for Updates… in the menu looks right away. Your settings stay when you replace the app.",
+        "Finder and Settings › About show the real version and build number.",
+        "This window: after each update, Screensun shows what changed. What’s New in Screensun… in the menu opens it again."
+      ],
+      "es": [
+        "Screensun ahora te avisa cuando sale una versión nueva, y Buscar actualizaciones… en el menú se fija en el momento. Tus ajustes quedan como están al reemplazar la app.",
+        "El Finder y Ajustes › Acerca de muestran la versión y el build reales.",
+        "Esta ventana: después de cada actualización, Screensun te cuenta qué cambió. Novedades de Screensun… en el menú la vuelve a abrir."
+      ]
+    }
+  ]
+}
