@@ -16,8 +16,8 @@ Screensun tells you when a new version is out and opens its download page. It do
 Updating by hand keeps the settings: they live in the app's container
 (`~/Library/Containers/app.screensun.Screensun`), not in the app, and the bundle id doesn't change. As long as
 the app isn't notarized (#4), macOS may ask for location again, and the first open of each new zip needs the
-"Open Anyway" step again. The installed screen saver stays on the old version until it's installed again from
-the menu (#13).
+"Open Anyway" step again. The installed screen saver is a separate copy: when it's older than the one in the new
+app, Screensun offers once to update it, and System Settings asks to replace it (#13).
 
 ## Why not install updates by themselves
 

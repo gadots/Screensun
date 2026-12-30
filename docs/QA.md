@@ -44,6 +44,9 @@ A release only gets the zip attached when all three pass.
 | Wallpaper window | `mac/ci/windows.swift`: one window per display, desktop level, display-sized | Yes |
 | Web scene in bundle | App log has no "web/index.html is missing" | Yes |
 | Screen saver | `mac/ci/saverhost.swift` loads `Screensun.saver` like the system host, shows it and captures it | Yes |
+| Screen saver, 50 starts | `mac/ci/saverlife.swift cycles 50`: a new view per start, kept afterwards like the macOS 14+ host does, and only the "will stop" notification (no `stopAnimation`). Every view must drop its page after "will stop", and the web processes and memory must not grow from start 5 to start 50 (#13) | Yes |
+| Screen saver host quits | `saverlife` copied as `legacyScreenSaverCI` (the system host's name): it must quit within a few seconds of "will stop", and must keep running while a preview view is alive (#13) | Yes |
+| Installed screen saver version | An older copy in `~/Library/Screen Savers` (version set to 1.0.0 (1)): the app offers to update it once; the same version, or none installed, is not offered (#13) | Yes |
 | Welcome on first launch | `mac/ci/welcome.swift` finds the welcome window (600 wide); the app log has no location request before it (#7) | Yes |
 | Welcome only once | Relaunch with `--args -hasSeenWelcome YES`: no welcome window | Yes |
 | Settings window | Relaunch with `--args -debugShowSettings YES`: `mac/ci/settings.swift` finds the window (720 wide), its preview reports how it draws, and the desktop doesn't fall back to the simple scene with the eight previews open (#14) | Yes |
@@ -98,6 +101,8 @@ Copy this table into the release's QA issue and fill in one column per Mac. File
 | Updates: **Check for Updates…** says "up to date" on the newest release; on an older one it shows the notice, and **Open Download Page** opens the release; after replacing the app, scene, city, lock screen and recent cities are the same (#9) |  |  |  |  |
 | Language: with macOS in English, the menu, welcome, alerts, screen saver options and location prompt are in English; switch Screensun to Spanish in System Settings › General › Language & Region › Applications and check them again (#19) | | | | |
 | Screen saver: install from the menu, preview, Options sheet, real activation | | | | |
+| Screen saver on macOS 14 and 15 (#13): start it 20 times (hot corner or `open -a ScreenSaverEngine`); each start shows the moving scene within a second, no black or frozen frame; after each stop, `legacyScreenSaver` is gone in Activity Monitor (or its memory stays flat); the thumbnail in System Settings › Screen Saver keeps moving after a full-screen Preview | | | | |
+| Screen saver update (#13): with an older Screensun screen saver installed, opening the new app offers "Update Screen Saver"; System Settings asks to replace it; afterwards Options and the scene work | | | | |
 | Location: allow, deny, and change in System Settings | | | | |
 | Quit (menu and Force Quit + reopen): the previous desktop picture is restored on every display | | | | |
 | 24 h soak: memory and energy in Activity Monitor | | | | |

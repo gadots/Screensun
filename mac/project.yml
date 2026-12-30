@@ -51,6 +51,9 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.personal-information.location: true
         com.apple.security.network.client: true
+        # Read only: the installed screen saver's version, to offer an update when it's older than the app's (#13).
+        com.apple.security.temporary-exception.files.home-relative-path.read-only: ["/Library/Screen Savers/"]
+        com.apple.security.temporary-exception.files.absolute-path.read-only: ["/Library/Screen Savers/"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.screensun.Screensun

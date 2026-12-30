@@ -130,3 +130,8 @@
 "Open Download Page" = "Abrir la página de descarga";
 "Later" = "Más tarde";
 "OK" = "OK";
+
+/* Installed screen saver older than the app's (#13) */
+"Update the screen saver?" = "¿Actualizar el salvapantallas?";
+"The installed Screensun screen saver is version %@, and this app has %@. System Settings will ask to replace it." = "El salvapantallas de Screensun instalado es la versión %@, y esta app trae la %@. Configuración del Sistema te va a preguntar si querés reemplazarlo.";
+"Update Screen Saver" = "Actualizar salvapantallas";

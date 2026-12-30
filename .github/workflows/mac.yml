@@ -564,6 +564,72 @@ jobs:
             exit 1
           fi
 
+      - name: Screen saver over 50 starts
+        run: |
+          # #13: since macOS 14 the system host keeps every old saver view and makes a new one at each start,
+          # so each view must drop its page when the saver ends, and the host must quit once nothing of ours shows.
+          swiftc -O -o saverlife mac/ci/saverlife.swift -framework ScreenSaver -framework WebKit
+          saver=Screensun.app/Contents/Resources/Screensun.saver
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          if out=$(./saverlife "$saver" cycles 50 2>&1); then row "Screen saver, 50 starts in a row" "✅ $(echo "$out" | tr '|\n' '/ ')"
+          else row "Screen saver, 50 starts in a row" "❌ $(echo "$out" | tr '|\n' '/ ')"; fail=1; fi
+          # The same tool under the system host's name: the saver quits the host after "will stop"...
+          cp saverlife legacyScreenSaverCI
+          if out=$(./legacyScreenSaverCI "$saver" quits 2>&1) && ! echo "$out" | grep -q FAIL; then row "Screen saver host quits after the saver ends" "✅"
+          else row "Screen saver host quits after the saver ends" "❌ $(echo "$out" | tr '|\n' '/ ')"; fail=1; fi
+          # ...but not while the preview in System Settings is showing.
+          if out=$(./legacyScreenSaverCI "$saver" quits with-preview 2>&1); then row "Screen saver host stays while a preview shows" "✅"
+          else row "Screen saver host stays while a preview shows" "❌ $(echo "$out" | tr '|\n' '/ ')"; fail=1; fi
+          [ $fail -eq 0 ] || { echo "::error title=Screen saver life (${{ matrix.runner }})::see the results table"; exit 1; }
+
+      - name: Installed screen saver version
+        run: |
+          # #13: an installed screen saver older than the app's is offered for update once per app version;
+          # the same version is not. The app only reads ~/Library/Screen Savers (sandbox read-only exception).
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          quit() { pkill -TERM -x Screensun || true; wait_quit || pkill -KILL -x Screensun || true; }
+          launch() { : > "$status"; open Screensun.app --args -hasSeenWelcome YES -debugStatusLog YES; }
+          bundled=Screensun.app/Contents/Resources/Screensun.saver
+          v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundled/Contents/Info.plist")
+          b=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundled/Contents/Info.plist")
+          installed="$HOME/Library/Screen Savers/Screensun.saver"
+          mkdir -p "$dir" "$HOME/Library/Screen Savers"
+          rm -rf "$installed"
+
+          launch
+          if waitfor "screen saver not installed"; then row "No screen saver installed: nothing offered" "✅"
+          else row "No screen saver installed: nothing offered" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          quit
+
+          ditto "$bundled" "$installed"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.0.0' -c 'Set :CFBundleVersion 1' "$installed/Contents/Info.plist"
+          launch
+          if waitfor "notice shown: Update the screen saver" && has "installed 1.0.0 (1), app has $v ($b)"; then
+            sleep 1; screencapture -x saver-update.png || true
+            row "Older screen saver installed: update offered" "✅ installed 1.0.0 (1), app has $v ($b)"
+          else row "Older screen saver installed: update offered" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          quit
+
+          launch
+          if waitfor "screen saver out of date" && sleep 5 && ! has "notice shown: Update the screen saver"; then row "Same app again: not offered twice" "✅"
+          else row "Same app again: not offered twice" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          quit
+
+          rm -rf "$installed"; ditto "$bundled" "$installed"
+          launch
+          if waitfor "screen saver up to date: $v ($b)"; then row "Same screen saver installed: nothing offered" "✅ $v ($b)"
+          else row "Same screen saver installed: nothing offered" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          quit
+          rm -rf "$installed"
+          [ $fail -eq 0 ] || { echo "::error title=Installed screen saver version (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Results
         if: always()
         run: |
@@ -582,6 +648,7 @@ jobs:
             settings.png
             citysearch.png
             saver.png
+            saver-update.png
             simple.png
             simple-lockscreen.jpg
           if-no-files-found: ignore
