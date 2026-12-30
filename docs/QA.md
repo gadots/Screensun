@@ -28,7 +28,7 @@ GitHub's Macs use paid minutes on a private repo, so the Mac jobs run only when 
 | A PR, fully (before merging something risky) | Add the label `qa-all` | all three |
 | A PR again after new commits | Remove the label and add it again | same as the label |
 | Any branch, `main` included | Actions › mac › Run workflow, pick the branch and "one Mac" or "all 3 Macs" | one or three |
-| A release | Publish the release: it always runs on all three before the zip is attached | all three |
+| A release | Publish the release: it always runs on all three before the disk image and the zip are attached | all three |
 
 Nothing runs by itself on new commits or pushes to `main`. A quick run is one build plus one smoke job
 (about 5 to 10 macOS minutes in December 2026); a full run adds two more smoke jobs (about 15 to 20).
@@ -36,7 +36,7 @@ Nothing runs by itself on new commits or pushes to `main`. A quick run is one bu
 The `smoke` job in `.github/workflows/mac.yml` runs the same universal `Screensun.zip` on GitHub's Macs
 (real Apple hardware): `macos-15` and `macos-26` on Apple silicon, `macos-15-intel` on Intel.
 Each run lists its results in the run summary and uploads screenshots as `qa-<runner>` artifacts.
-A release only gets the zip attached when all three pass.
+A release only gets the disk image and the zip attached when all three pass.
 
 | Check | How | Fails the run |
 |---|---|---|
@@ -60,6 +60,7 @@ A release only gets the zip attached when all three pass.
 | City search | Relaunch with `--args -debugShowCitySearch YES -debugCitySearchQuery Rosario`: the first Apple Maps result is picked, its time zone is an Argentine one, the light follows it ("from the chosen city") and it's saved in the recent cities. Runs after the place checks, because it leaves Rosario chosen. If the runner can't reach Apple Maps it's reported, not failed (#16) | Yes |
 | Send feedback | Relaunch with `--args -debugShowFeedback YES -debugFeedbackText "…"` (after City search, so a city is chosen): the window opens, its GitHub link is `issues/new` with a title and body under 8,000 characters, the body has the note, the version, macOS, the renderer and log lines, and it never contains the place (the one the log names, Rosario, Córdoba, Buenos Aires), a time zone, the user's name, the home folder or anything like coordinates. Nothing is opened (#50) | Yes |
 | New version notice | A `latest-release.json` file next to `status.log` stands in for GitHub, with `-debugCheckForUpdates YES`: a newer release with `Screensun.zip` is announced once (a notice that doesn't block quitting) and stays in the menu; the same version, or a newer one without its zip yet, is not (#9) | Yes |
+| Disk image opens | The build job checks that `Screensun.dmg` verifies, holds the same app as the zip (signature included), the two notes and a link to Applications. Each Mac then marks it as downloaded (quarantine), opens it with `open` like a double-click and waits for its volume; the picture of its window is `dmg-window.png` (#55) | Yes |
 | What's new window | With `-debugWhatsNewVersion` (the newest version in `whats-new.json`) and `-debugWhatsNewFrom 1.1.0`: `mac/ci/whatsnew.swift` finds the window (480 wide), the next launch doesn't show it again, it opens in Spanish with `-AppleLanguages (es)`, and a fresh install (`-hasSeenWelcome NO -debugWhatsNewFrom none`) shows nothing (#49) | Yes |
 | CPU and memory | App + WebKit processes sampled for 20 s (the welcome window is open on this first launch, so it includes its preview) | No (reported) |
 

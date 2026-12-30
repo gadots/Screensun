@@ -40,9 +40,10 @@ place, pause the animation, turn on the lock screen picture, open Screensun at l
 Each release lists what changed in [`CHANGELOG.md`](CHANGELOG.md). Anything under **Unreleased** there comes
 with the next release; to try it today, [build it from source](#build-from-source).
 
-1. Open the [Releases page](https://github.com/gadots/Screensun/releases) and download `Screensun.zip` from the
+1. Open the [Releases page](https://github.com/gadots/Screensun/releases) and download `Screensun.dmg` from the
    newest release (under **Assets**).
-2. Unzip it and move `Screensun.app` to your **Applications** folder.
+2. Open it and, in the window that comes up, drag Screensun onto the **Applications** folder. (Releases before
+   1.2.0 only have `Screensun.zip`: unzip it and move `Screensun.app` to **Applications**.)
 3. Open it once. Screensun isn't notarized by Apple (there's no Apple Developer account behind it yet, see
    [#4](https://github.com/gadots/Screensun/issues/4)), so macOS blocks it the first time:
    - **macOS 15 and later:** double-click Screensun and close the warning with **Done**. Then go to
@@ -51,7 +52,7 @@ with the next release; to try it today, [build it from source](#build-from-sourc
    - **macOS 13 and 14:** right-click (or Control-click) Screensun, choose **Open**, then **Open** again.
    - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Screensun.app`
 
-   The same steps come in the zip, in `How to open Screensun.txt` and `Cómo abrir Screensun.txt`.
+   The same steps come in the download, in `How to open Screensun.txt` and `Cómo abrir Screensun.txt`.
 4. Look for the Screensun icon in the menu bar. On a MacBook with a notch, other icons may be hiding it.
    From the menu, **Settings…** (⌘,) opens a window where you can preview every scene, move the time of day or
    play the whole day before choosing one.
