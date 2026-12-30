@@ -5,13 +5,17 @@
       "version": "1.2.0",
       "en": [
         "Screensun now tells you when a new version is out, and Check for Updates… in the menu looks right away. Your settings stay when you replace the app.",
+        "Send Feedback… in the menu opens a GitHub issue with your text, and technical details only if you want them. Screensun sends nothing by itself.",
         "Finder and Settings › About show the real version and build number.",
-        "This window: after each update, Screensun shows what changed. What’s New in Screensun… in the menu opens it again."
+        "This window: after each update, Screensun shows what changed. What’s New in Screensun… in the menu opens it again.",
+        "On macOS 14 and 15 the screen saver no longer uses more memory each time it runs, and Screensun offers to update it when the installed one is older."
       ],
       "es": [
         "Screensun ahora te avisa cuando sale una versión nueva, y Buscar actualizaciones… en el menú se fija en el momento. Tus ajustes quedan como están al reemplazar la app.",
+        "Enviar comentarios… en el menú abre un issue en GitHub con tu texto, y datos técnicos solo si querés. Screensun no envía nada por su cuenta.",
         "El Finder y Ajustes › Acerca de muestran la versión y el build reales.",
-        "Esta ventana: después de cada actualización, Screensun te cuenta qué cambió. Novedades de Screensun… en el menú la vuelve a abrir."
+        "Esta ventana: después de cada actualización, Screensun te cuenta qué cambió. Novedades de Screensun… en el menú la vuelve a abrir.",
+        "En macOS 14 y 15 el salvapantallas ya no usa más memoria cada vez que arranca, y Screensun te ofrece actualizarlo si el instalado es más viejo."
       ]
     }
   ]
