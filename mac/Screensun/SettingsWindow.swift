@@ -17,6 +17,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         var setLockScreen: (Bool) -> Void
         var installScreenSaver: () -> Void
         var showWelcome: () -> Void
+        /// Opens Send Feedback (#50).
+        var sendFeedback: () -> Void
     }
 
     static let size = NSSize(width: 720, height: 700)
@@ -481,7 +483,7 @@ private struct AboutTab: View {
             Text(L10n.text("Real sunlight on your desktop."))
             HStack {
                 Button(L10n.text("Release Notes")) { model.open("https://github.com/gadots/Screensun/releases") }
-                Button(L10n.text("Send Feedback")) { model.open("https://github.com/gadots/Screensun/issues/new") }
+                Button(L10n.text("Send Feedback…")) { model.actions.sendFeedback() }
             }
             Spacer()
         }
