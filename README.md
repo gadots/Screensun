@@ -129,8 +129,8 @@ Screensun is a personal project in active development. Version 1.0.0 is out and 
 Known gaps:
 
 - Not notarized, so the first open takes the extra steps above ([#4](https://github.com/gadots/Screensun/issues/4)).
-- On macOS 14 and 15 the screen saver may use more memory over the day, and after an app update the installed saver
-  stays on the old version until you install it again ([#13](https://github.com/gadots/Screensun/issues/13)).
+- The screen saver fix for macOS 14 and 15 is tested on GitHub's Macs but not yet with the real screen saver on a
+  Mac ([#13](https://github.com/gadots/Screensun/issues/13), [#6](https://github.com/gadots/Screensun/issues/6)).
 - No automatic updates yet ([#9](https://github.com/gadots/Screensun/issues/9)).
 - Not yet tested on a real Mac with macOS 13 or 14 ([#6](https://github.com/gadots/Screensun/issues/6)).
 
