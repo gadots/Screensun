@@ -14,6 +14,10 @@ the web page, and replace the app. From 1.2.0 on, Screensun tells you when the n
   **Check for Updates…** in the menu looks right away. Replacing the app keeps your settings (#9).
 - After an update, a What's new window shows once what changed, in English or Spanish. **What's New in
   Screensun…** in the menu opens it again (#49).
+- **Send Feedback…** in the menu (and in Settings › About): say what's wrong, share an idea or what you like.
+  It opens a new issue on GitHub with your text and, if you want, technical details you can read first
+  (version, macOS, Mac model, scene, renderer, recent log lines; never your place or your name). Screensun sends
+  nothing itself: you submit the issue on GitHub (#50).
 
 ### Fixed
 - The app and the screen saver show their real version and build number (Finder and Settings › About said
