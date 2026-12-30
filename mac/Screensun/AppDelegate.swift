@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var citySearch: CitySearchWindowController?
     private var whatsNew: WhatsNewController?
+    private var saverCheck: SaverVersionCheck?
     private var feedback: FeedbackWindowController?
 
     private var locationExplained = false
@@ -70,6 +71,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         citySearch = CitySearchWindowController { [weak self] place in self?.menuBar?.useCity(place) }
         whatsNew = WhatsNewController()
+        // An installed screen saver older than the app's one: offer to replace it (#13).
+        saverCheck = SaverVersionCheck(install: { [weak self] in self?.menuBar?.installScreenSaver() })
+        saverCheck?.start()
 
         location.onUpdate = { [weak self] place in
             self?.settings.lastKnownPlace = place

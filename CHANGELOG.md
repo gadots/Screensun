@@ -22,6 +22,8 @@ the web page, and replace the app. From 1.2.0 on, Screensun tells you when the n
 ### Fixed
 - The app and the screen saver show their real version and build number (Finder and Settings › About said
   1.0 (1)) (#9).
+- On macOS 14 and 15 the screen saver no longer piles up memory each time it runs, and when the installed screen
+  saver is older than the app's, Screensun offers to update it (#13).
 
 ## 1.1.0 (2026-12-29)
 

@@ -11,6 +11,17 @@ final class ScreensunSaverView: ScreenSaverView {
     private var sheet: SaverOptionsSheet?
     private var stopObserver: NSObjectProtocol?
 
+    /// Previews alive in this process (the thumbnail in System Settings). While one is showing, the host
+    /// process must not quit when the full-screen saver ends (#13).
+    private static var livePreviews = 0
+    /// The pending quit of the host process, cancelled if the saver starts again before it runs (#13).
+    private static var pendingExit: DispatchWorkItem?
+
+    /// True inside macOS's own screen saver host, never in the tests' host or another app that loads the bundle.
+    private static var inSystemHost: Bool {
+        ProcessInfo.processInfo.processName.hasPrefix("legacyScreenSaver")
+    }
+
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
         setUp()
@@ -23,27 +34,56 @@ final class ScreensunSaverView: ScreenSaverView {
 
     deinit {
         if let stopObserver { DistributedNotificationCenter.default().removeObserver(stopObserver) }
+        if isPreview { Self.livePreviews -= 1 }
+        sceneView?.close()
     }
 
     private func setUp() {
         animationTimeInterval = 1   // the page animates itself; this timer only keeps the host awake
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
+        if isPreview { Self.livePreviews += 1 }
         buildScene()
-        // Since macOS 14 the screen saver host does not always call stopAnimation() and keeps the
-        // view alive after the saver closes, so stop drawing when the system says the saver ends.
+        // Since macOS 14 the screen saver host does not always call stopAnimation(), keeps the view alive after
+        // the saver closes and makes a new one the next time, so each old view kept its page and its WebGL
+        // process (#13). When the system says the saver ends, close the page, and quit the host if nothing else
+        // of ours is showing in it.
         stopObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("com.apple.screensaver.willstop"), object: nil, queue: .main
-        ) { [weak self] _ in self?.sceneView?.setPaused(true) }
+        ) { [weak self] _ in self?.saverWillStop() }
+    }
+
+    private func saverWillStop() {
+        if isPreview {
+            // The thumbnail in System Settings is still on screen after a full-screen preview ends.
+            sceneView?.setPaused(true)
+            return
+        }
+        tearDownScene()
+        guard #available(macOS 14, *), Self.inSystemHost, Self.livePreviews == 0 else { return }
+        // A fresh host for the next start is the only sure way to free what macOS keeps. Wait for the fade-out.
+        Self.pendingExit?.cancel()
+        let work = DispatchWorkItem {
+            NSLog("Screensun: screen saver ended, closing the screen saver host")
+            exit(0)
+        }
+        Self.pendingExit = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window == nil { sceneView?.setPaused(true) }
+        if window == nil {
+            // Off screen: a full-screen saver drops its page; a preview only pauses, it may come back.
+            if isPreview { sceneView?.setPaused(true) } else { tearDownScene() }
+        } else if sceneView == nil {
+            // Shown again after a stop (macOS 14 may reuse a view without calling startAnimation()).
+            buildScene()
+        }
     }
 
     private func buildScene() {
-        sceneView?.removeFromSuperview()
+        tearDownScene()
         let options = SaverOptions(defaults: defaults)
         let view = SceneWebView(frame: bounds, mode: isPreview ? .preview : .saver,
                                 sceneID: options.sceneID, place: options.place,
@@ -53,8 +93,17 @@ final class ScreensunSaverView: ScreenSaverView {
         sceneView = view
     }
 
+    /// Removes the page, so its web process and its WebGL memory go away.
+    private func tearDownScene() {
+        sceneView?.close()
+        sceneView = nil
+    }
+
     override func startAnimation() {
+        Self.pendingExit?.cancel()
+        Self.pendingExit = nil
         super.startAnimation()
+        if sceneView == nil { buildScene() }
         sceneView?.setPaused(false)
     }
 
