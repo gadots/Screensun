@@ -21,8 +21,36 @@ enum StatusLog {
         return line?.isEmpty == false ? line : nil
     }
 
-    static func note(_ message: String) {
+    /// A file next to status.log for the automated tests to read (only with `-debugStatusLog YES`).
+    static func writeDebugFile(_ name: String, _ text: String) {
+        guard let url = folder?.appendingPathComponent(name) else { return }
+        try? text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// The last lines, oldest first, for Send Feedback (#50). Lines that name the place are not kept.
+    static var recentLines: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return recent
+    }
+    static let recentLimit = 30
+    private static var recent: [String] = []
+    private static let lock = NSLock()
+    private static let clock: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "HH:mm:ss"
+        return format
+    }()
+
+    /// - Parameter mentionsPlace: the line names a city or a time zone, so it stays out of feedback reports.
+    static func note(_ message: String, mentionsPlace: Bool = false) {
         NSLog("Screensun: %@", message)
+        if !mentionsPlace {
+            lock.lock()
+            recent.append("\(clock.string(from: Date())) \(message)")
+            if recent.count > recentLimit { recent.removeFirst(recent.count - recentLimit) }
+            lock.unlock()
+        }
         guard let file, let data = "\(Date().timeIntervalSince1970) \(message)\n".data(using: .utf8) else { return }
         if let handle = try? FileHandle(forWritingTo: file) {
             handle.seekToEndOfFile()

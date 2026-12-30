@@ -154,7 +154,7 @@ final class CitySearchModel: NSObject, ObservableObject, MKLocalSearchCompleterD
                     self.message = L10n.text("I couldn’t find that city’s time zone. Try another one.")
                     return
                 }
-                StatusLog.note("city chosen \(place.label) (\(place.timeZone))")
+                StatusLog.note("city chosen \(place.label) (\(place.timeZone))", mentionsPlace: true)
                 self.picked(place)
             }
         }
