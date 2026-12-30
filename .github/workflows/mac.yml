@@ -605,6 +605,50 @@ jobs:
           rm -f "$dir/latest-release.json"
           [ $fail -eq 0 ] || { echo "::error title=New version notice (${{ matrix.runner }})::see the results table"; exit 1; }
 
+      - name: What's new window
+        run: |
+          # #49: after an update the window shows the new version's notes once, in the Mac's language; a fresh
+          # install shows nothing. Builds outside a release are 1.0.0, so -debugWhatsNewVersion stands in for 1.2.0
+          # and -debugWhatsNewFrom for the version the Mac had before.
+          fail=0
+          row() { echo "| $1 | $2 |" >> results.md; }
+          dir="$HOME/Library/Containers/app.screensun.Screensun/Data/Library/Application Support/Screensun"
+          status="$dir/status.log"
+          has() { grep -q "$1" "$status" 2>/dev/null; }
+          waitfor() { for i in $(seq 1 40); do has "$1" && return 0; sleep 0.5; done; return 1; }
+          wait_quit() { for i in $(seq 1 20); do pgrep -x Screensun >/dev/null || return 0; sleep 0.5; done; return 1; }
+          version=$(sed -n 's/.*"version": *"\([0-9.]*\)".*/\1/p' mac/Screensun/whats-new.json | head -n 1)
+          [ -f Screensun.app/Contents/Resources/whats-new.json ] && row "Notes in the bundle" "✅ newest: $version" \
+            || { row "Notes in the bundle" "❌ whats-new.json missing"; fail=1; }
+          launch() { : > "$status"; open Screensun.app --args -debugStatusLog YES -debugWhatsNewVersion "$version" "$@"; }
+          mkdir -p "$dir"
+
+          launch -hasSeenWelcome YES -debugWhatsNewFrom 1.1.0 -AppleLanguages "(en)"
+          if waitfor "whats new shown: $version" && sleep 2 && [ "$(swift mac/ci/whatsnew.swift)" -ge 1 ]; then
+            screencapture -x whats-new-en.png || true
+            row "Updated from 1.1.0: window shown" "✅ $(grep -o 'whats new shown: .*' "$status" | head -n 1 | cut -c1-120)"
+          else row "Updated from 1.1.0: window shown" "❌ windows: $(swift mac/ci/whatsnew.swift), log: $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true
+          if wait_quit; then row "Quits with the window open" "✅"; else row "Quits with the window open" "❌ still running"; pkill -KILL -x Screensun; fail=1; fi
+
+          launch -hasSeenWelcome YES -AppleLanguages "(en)"
+          if waitfor "whats new: nothing new in $version" && [ "$(swift mac/ci/whatsnew.swift)" -eq 0 ]; then row "Next launch: not shown again" "✅"
+          else row "Next launch: not shown again" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+
+          launch -hasSeenWelcome YES -debugWhatsNewFrom 1.1.0 -AppleLanguages "(es)"
+          if waitfor "whats new shown: $version (.* lines, es)"; then
+            sleep 2; screencapture -x whats-new-es.png || true
+            row "In Spanish" "✅ $(grep -o 'whats new shown: .*' "$status" | head -n 1 | cut -c1-120)"
+          else row "In Spanish" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+
+          launch -hasSeenWelcome NO -debugWhatsNewFrom none
+          if waitfor "whats new: first launch of $version" && [ "$(swift mac/ci/whatsnew.swift)" -eq 0 ]; then row "Fresh install: not shown" "✅"
+          else row "Fresh install: not shown" "❌ $(tr '\n' ' ' < "$status")"; fail=1; fi
+          pkill -TERM -x Screensun || true; wait_quit || true
+          [ $fail -eq 0 ] || { echo "::error title=What's new window (${{ matrix.runner }})::see the results table"; exit 1; }
+
       - name: Screen saver loads
         run: |
           swiftc -O -o saverhost mac/ci/saverhost.swift -framework ScreenSaver
@@ -699,6 +743,8 @@ jobs:
             lockscreen.jpg
             welcome.png
             update-notice.png
+            whats-new-en.png
+            whats-new-es.png
             settings.png
             citysearch.png
             feedback.png
