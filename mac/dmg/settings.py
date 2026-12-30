@@ -31,4 +31,5 @@ icon_locations = {
     "How to open Screensun.txt": (230, 372),
     "Cómo abrir Screensun.txt": (410, 372),
 }
-hide_extensions = ["Screensun.app"]
+# No hide_extensions: it sets Finder info on the app bundle itself, which breaks `codesign --verify --strict`
+# (Finder shows "Screensun" without ".app" anyway).
