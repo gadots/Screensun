@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Sunlight from your window, on your desktop.</b><br>
-  A live wallpaper for Mac that follows the real sun where you are,<br>
+  A live wallpaper for Mac that follows the real sun where you are,
   from the red of dawn to the warm light of the afternoon.
 </p>
 

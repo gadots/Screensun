@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  A live wallpaper that follows the real sun where you are.<br>
+  A live wallpaper that follows the real sun where you are.
   Free, for macOS 13 or later on Apple silicon and Intel.
 </p>
 
